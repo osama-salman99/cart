@@ -233,7 +233,38 @@ h2::before {
 }
 
 /* ── cards: the fleet's glass tile, lit from below by the label's own colour ── */
-.list { display: grid; gap: 10px; }
+.list { display: grid; gap: 10px; position: relative; }
+/* Swiping an item left uncovers a round delete button behind it, as on the iPhone. */
+.card { touch-action: pan-y pinch-zoom; }
+.card.swiping { z-index: 1; }
+.swipe-del {
+    position: absolute;
+    right: 0;
+    width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.swipe-del .disc {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ember);
+    color: #fff;
+    scale: var(--grow, 0);
+    transition: scale 120ms ease;
+}
+/* Swiped far enough to delete on letting go: the button jumps up to the card's edge. */
+.swipe-del.full { justify-content: flex-start; }
 /* .list's display would otherwise override the hidden attribute and show the folded Reached list. */
 .list[hidden] { display: none; }
 
@@ -305,7 +336,7 @@ h2::before {
 .row:not(:has(.sub)) .tick { margin-top: 0; }
 
 /* Holding an item picks it up: a long press must not select its text or open the phone's menu. */
-#open .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#open .row, #bought .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #open .row input { -webkit-user-select: text; user-select: text; }
 /* While one is carried, the others slide aside to make room… */
 #open.sorting .card { transition: transform 260ms cubic-bezier(.2, .8, .2, 1), border-color 220ms ease, background 220ms ease; }

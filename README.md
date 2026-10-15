@@ -20,6 +20,8 @@ Page: https://cart.example.test (behind the example.test sign-in).
 - **Tapping** an item opens it: a note (a size, a brand, which one), an optional photo, which lists it is on (tap one to add or remove it), rename,
   delete. Closed, a tiny mark after the name says there is a note or a photo.
 - **Holding** an item still to buy picks it up; drag it to put it in order, as in Milestones.
+- **Swiping** any item to the left uncovers a round delete button, as on the iPhone; a long swipe, past
+  about half the card, deletes it straight away. A tap anywhere else slides it shut again.
 - Ticking off and unticking within ten minutes counts as a slip, not as a purchase.
 
 A brand-new database starts with the lists in `src/main/resources/starter-list.txt`. That happens once:

@@ -408,6 +408,7 @@
 
   function render() {
     var before = where();
+    swiped = null;   // every card is drawn afresh, closed
     renderTabs();
     var l = current();
     $('add-title').placeholder = target() ? 'Add to ' + target().name + '…' : 'Add something…';
@@ -536,13 +537,22 @@
   }
 
   function down(e) {
-    if (press || drag || renaming || (e.type === 'mousedown' && e.button !== 0)) { return; }
+    if (press || drag || swipe || renaming || (e.type === 'mousedown' && e.button !== 0)) { return; }
     var target = e.target, p = point(e);
+    // A card swiped open closes at the next touch anywhere but its delete button; a touch on
+    // that card itself only closes it.
+    if (swiped && !(target.closest && target.closest('.swipe-del'))) {
+      if (swiped.card.contains(target)) { swallowClick = true; setTimeout(function () { swallowClick = false; }, 600); }
+      settle(swiped.card, swiped.bin, 0);
+      swiped = null;
+      return;
+    }
     var tabEl = target.closest && target.closest('#tabs .tab[data-list]');
     if (tabEl) { press = { card: tabEl, x: p.x, y: p.y, timer: setTimeout(lift, HOLD) }; return; }
-    var c = target.closest && target.closest('#open .card');
+    var c = target.closest && target.closest('#open .card, #bought .card');
     if (!c || !target.closest('.row') || target.closest('button, input, textarea')) { return; }
-    press = { card: c, x: p.x, y: p.y, timer: setTimeout(lift, HOLD) };
+    // Bought items cannot be put in order, but they can be swiped away.
+    press = { card: c, x: p.x, y: p.y, timer: c.closest('#open') ? setTimeout(lift, HOLD) : null };
   }
 
   function lift() {
@@ -602,8 +612,20 @@
 
   function move(e) {
     if (press) {
-      var p = point(e);
-      if (Math.abs(p.x - press.x) > SLOP || Math.abs(p.y - press.y) > SLOP) { clearTimeout(press.timer); press = null; }
+      var p = point(e), dx = p.x - press.x, dy = p.y - press.y;
+      if (Math.abs(dx) > SLOP || Math.abs(dy) > SLOP) {
+        clearTimeout(press.timer);
+        var c = press.card;
+        press = null;
+        // Mostly sideways and to the left: the card is being swiped, not the page scrolled.
+        if (c.classList.contains('card') && dx < 0 && Math.abs(dx) > Math.abs(dy) * 1.2) { startSwipe(c, p.x); }
+      }
+      return;
+    }
+    if (swipe) {
+      if (e.cancelable) { e.preventDefault(); }
+      swipe.x = point(e).x;
+      slide();
       return;
     }
     if (!drag) { return; }
@@ -613,6 +635,7 @@
 
   function up(e) {
     if (press) { clearTimeout(press.timer); press = null; return; }
+    if (swipe) { endSwipe(); return; }
     if (!drag) { return; }
     if (e && e.cancelable && e.type === 'touchend') { e.preventDefault(); }   // no click after a drop
     setTimeout(function () { swallowClick = false; }, 350);
@@ -657,6 +680,74 @@
   document.addEventListener('click', function (e) {
     if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; }
   }, true);
+
+  // ── Swiping left to delete ──
+  // As on the iPhone: an item slid to the left uncovers a round delete button behind it; a long
+  // swipe, past about half its width, deletes it at once. The button lives in the list, behind the
+  // card, because a card clips whatever lies outside it.
+  var REVEAL = 76;
+  var swipe = null, swiped = null;
+
+  function startSwipe(c, x) {
+    var bin = el('button', 'swipe-del');
+    bin.type = 'button';
+    bin.setAttribute('aria-label', 'Delete');
+    bin.innerHTML = '<span class="disc"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 6h12M8 6V4.5h4V6M5.5 6l.8 10h7.4l.8-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    bin.style.top = c.offsetTop + 'px';
+    bin.style.height = c.offsetHeight + 'px';
+    bin.addEventListener('click', function (e) { e.stopPropagation(); remove(c, bin); });
+    c.parentNode.appendChild(bin);
+    swipe = { card: c, bin: bin, startX: x, x: x, width: c.offsetWidth };
+    swallowClick = true;
+    c.style.transition = 'none';
+    c.classList.add('swiping');
+  }
+
+  function slide() {
+    var off = Math.min(0, swipe.x - swipe.startX), full = -off > swipe.width * 0.55;
+    swipe.card.style.transform = 'translateX(' + off + 'px)';
+    swipe.bin.style.width = Math.max(0, -off - 12) + 'px';
+    swipe.bin.style.setProperty('--grow', Math.min(1, -off / REVEAL).toFixed(3));
+    swipe.bin.classList.toggle('full', full);
+  }
+
+  function endSwipe() {
+    var s = swipe, off = Math.min(0, s.x - s.startX);
+    swipe = null;
+    setTimeout(function () { swallowClick = false; }, 350);
+    if (-off > s.width * 0.55) { remove(s.card, s.bin); return; }
+    if (-off > REVEAL / 2) { settle(s.card, s.bin, -REVEAL); swiped = { card: s.card, bin: s.bin }; return; }
+    settle(s.card, s.bin, 0);
+  }
+
+  // Slides a card to rest open (-REVEAL) or shut (0), taking its button along.
+  function settle(c, bin, to) {
+    c.style.transition = 'transform 260ms cubic-bezier(.2, .8, .2, 1)';
+    c.style.transform = to ? 'translateX(' + to + 'px)' : '';
+    bin.style.transition = 'width 260ms cubic-bezier(.2, .8, .2, 1)';
+    bin.style.width = Math.max(0, -to - 12) + 'px';
+    bin.style.setProperty('--grow', to ? 1 : 0);
+    bin.classList.remove('full');
+    if (!to) {
+      setTimeout(function () { c.classList.remove('swiping'); c.style.transition = ''; bin.remove(); }, 270);
+    }
+  }
+
+  function remove(c, bin) {
+    var id = +c.dataset.id;
+    swiped = null;
+    c.style.transition = 'transform 220ms ease-in, opacity 220ms ease-in';
+    c.style.transform = 'translateX(-110%)';
+    c.style.opacity = '0';
+    bin.style.transition = 'opacity 220ms ease-in';
+    bin.style.opacity = '0';
+    setTimeout(function () {
+      delete open[id];
+      items = items.filter(function (m) { return m.id !== id; });
+      render();
+      send('DELETE', '/api/items/' + id);
+    }, 220);
+  }
 
   // ── Adding, with suggestions ──
   // Typing offers everything written before, in any list: what starts with the letters first,
