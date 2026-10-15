@@ -64,8 +64,6 @@
   var open = {};
   var renaming = null;
   var addingList = false;
-  var showAllBought = false;
-  var BOUGHT_SHOWN = 12;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -183,7 +181,6 @@
         tab = String(id);
         remember();
         open = {};
-        showAllBought = false;
         render();
         window.scrollTo({ top: 0, behavior: 'instant' });
       });
@@ -439,18 +436,12 @@
     if (done.length) {
       boughtBox.appendChild(head('Bought · ' + done.length, l));
       var list = el('div', 'list');
-      var shown = showAllBought ? done : done.slice(0, BOUGHT_SHOWN);
-      shown.forEach(function (i, n) {
+      done.forEach(function (i, n) {
         var c = card(i, true);
         c.style.setProperty('--fade', Math.max(0.35, Math.pow(0.93, n)).toFixed(2));
         list.appendChild(c);
       });
       boughtBox.appendChild(list);
-      if (done.length > shown.length) {
-        var more = button('btn small more-bought', 'Show all ' + done.length, null, function () { showAllBought = true; render(); });
-        more.style.marginTop = '10px';
-        boughtBox.appendChild(more);
-      }
     }
 
     renderListTools(l);

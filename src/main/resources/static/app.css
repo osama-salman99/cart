@@ -551,7 +551,6 @@ a { color: var(--gold-ink); }
     padding: 0;
 }
 .swatch.on { border-color: var(--text); box-shadow: 0 0 10px var(--c); }
-.more-bought { justify-self: start; }
 
 /* Touch: backdrop blur over an animating field is the one expensive thing here;
    a phone gets tinted glass instead, as on the launcher. */
