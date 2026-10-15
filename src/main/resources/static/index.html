@@ -59,20 +59,14 @@
   var lists = [];
   var items = [];
   // Which list is shown ("all" or a list's id), which cards are opened up, which name is being
-  // renamed: all kept across redraws, and the list across visits.
-  var tab = remembered();
+  // renamed: all kept across redraws. Every visit starts on All.
+  var tab = 'all';
   var open = {};
   var renaming = null;
   var addingList = false;
 
   var $ = function (id) { return document.getElementById(id); };
 
-  function remembered() {
-    try { return localStorage.getItem('cart.tab') || null; } catch (e) { return null; }
-  }
-  function remember() {
-    try { localStorage.setItem('cart.tab', String(tab)); } catch (e) { /* only a convenience */ }
-  }
 
   function csrfToken(force) {
     if (csrf && !force) { return Promise.resolve(csrf); }
@@ -177,7 +171,6 @@
       t.addEventListener('click', function () {
         if (String(tab) === String(id)) { return; }
         tab = String(id);
-        remember();
         open = {};
         render();
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -202,7 +195,7 @@
           send('POST', '/api/categories', { name: name }).then(function (ok) {
             if (!ok) { return; }
             var made = lists.filter(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })[0];
-            if (made) { tab = String(made.id); remember(); render(); }
+            if (made) { tab = String(made.id); render(); }
           });
         } else { render(); }
       }
