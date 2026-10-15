@@ -449,11 +449,10 @@ a { color: var(--gold-ink); }
 .pick .meta { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
 .pick.on { background: rgba(var(--lift), .09); }
 
-/* A section's name with a quiet action at its end ("Tick all"). */
+/* A section's name. */
 .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 26px 0 10px; }
 .head h2 { margin: 0; }
 .head h2::before { background: var(--c, var(--gold)); box-shadow: 0 0 8px var(--c, var(--gold)); }
-.head .btn { padding: 4px 10px; font-size: 13px; }
 
 #open .card { padding: 12px 14px; }
 .row { align-items: center; }

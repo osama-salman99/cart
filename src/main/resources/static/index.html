@@ -395,10 +395,9 @@
   }
 
   // ── Drawing ──
-  function head(text, list, action) {
+  function head(text, list) {
     var h = el('div', 'head' + (list ? ' c-' + list.colour : ''));
     h.appendChild(el('h2', null, text));
-    if (action) { h.appendChild(action); }
     return h;
   }
 
@@ -414,12 +413,7 @@
     var groups = l ? [l] : lists.filter(function (x) { return toBuy(x.id).length; });
     groups.forEach(function (g) {
       var mine = toBuy(g.id);
-      var tickAll = mine.length > 1 ? button('btn quiet', 'Tick all', 'Mark everything here bought', function () {
-        if (confirm('Mark all ' + mine.length + ' things in ' + g.name + ' as bought?')) {
-          send('POST', '/api/items/check-all', { categoryId: g.id, checked: true });
-        }
-      }) : null;
-      openBox.appendChild(head(l ? 'To buy' : g.name, g, tickAll));
+      openBox.appendChild(head(l ? 'To buy' : g.name, g));
       var box = el('div', 'list');
       box.dataset.list = g.id;
       mine.forEach(function (i) { box.appendChild(card(i, false)); });

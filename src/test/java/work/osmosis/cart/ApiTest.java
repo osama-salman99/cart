@@ -142,14 +142,6 @@ class ApiTest {
     }
 
     @Test
-    void tickAllMarksAWholeListBought() throws Exception {
-        long apartment = list(state(), "Apartment");
-        mvc.perform(json(post("/api/items/check-all"), "{\"categoryId\":" + apartment + ",\"checked\":true}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[?(@.categoryId == " + apartment + " && @.checkedAt == null)]", hasSize(0)));
-    }
-
-    @Test
     void draggingPutsTheListInTheOrderGiven() throws Exception {
         String s = state();
         long a = item(s, "Pasta"), b = item(s, "Milk"), c = item(s, "Rice"), d = item(s, "Apples");

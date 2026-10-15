@@ -136,15 +136,6 @@ public class ApiController {
         return list();
     }
 
-    /** Ticks off (or puts back) every item of one list at once: {categoryId, checked}. */
-    @PostMapping("/api/items/check-all")
-    public Map<String, Object> checkAll(@RequestBody Map<String, Object> body) {
-        Category list = category(number(body.get("categoryId")));
-        boolean checked = Boolean.TRUE.equals(body.get("checked"));
-        items.findAllByCategory(list).forEach(item -> check(item, checked));
-        return list();
-    }
-
     @DeleteMapping("/api/items/{id}")
     public Map<String, Object> delete(@PathVariable long id) {
         remove(item(id));
