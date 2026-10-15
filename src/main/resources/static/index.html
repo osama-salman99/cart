@@ -160,12 +160,6 @@
       .sort(function (a, b) { return Date.parse(b.checkedAt) - Date.parse(a.checkedAt); });
   }
 
-  function shortDate(iso) {
-    var d = new Date(iso), opts = { day: 'numeric', month: 'short' };
-    if (d.getFullYear() !== new Date().getFullYear()) { opts.year = 'numeric'; }
-    return d.toLocaleDateString('en-GB', opts);
-  }
-
   var NOTE = '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M1.5 2.5h7M1.5 5h7M1.5 7.5h4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
   var PHOTO = '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="1" y="1.5" width="8" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 7.4l2-2.2 1.4 1.4 1-1 1.1 1.8" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>';
 
@@ -263,10 +257,10 @@
         title.appendChild(marks);
       }
       grow.appendChild(title);
-      if (bought) {
+      // In "All", a bought one says which lists it was on.
+      if (bought && tab === 'all') {
         var sub = el('div', 'sub');
-        if (tab === 'all') { sub.appendChild(el('span', 'listname', names(i))); }
-        sub.appendChild(el('span', null, shortDate(i.checkedAt) + (i.timesBought > 1 ? ' · bought ' + i.timesBought + '×' : '')));
+        sub.appendChild(el('span', 'listname', names(i)));
         grow.appendChild(sub);
       }
     }
@@ -717,8 +711,8 @@
         what.appendChild(document.createTextNode(t.slice(at + s.q.length)));
       } else { what.textContent = t; }
       b.appendChild(what);
-      var meta = !i.checkedAt ? 'on ' + names(i) : (tab === 'all' || !isOn(i, target().id) ? names(i) + ' · ' : '') + (i.timesBought > 1 ? i.timesBought + '×' : shortDate(i.checkedAt));
-      b.appendChild(el('span', 'meta', meta));
+      var meta = !i.checkedAt ? 'on ' + names(i) : tab === 'all' || !isOn(i, target().id) ? names(i) : '';
+      if (meta) { b.appendChild(el('span', 'meta', meta)); }
       // Pressing a suggestion must not first take the focus from the field (which would close the menu).
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
       b.addEventListener('click', function () { choose(n); });
