@@ -99,6 +99,9 @@ body {
 }
 
 h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
+/* Cart's logo, the browser-tab version, sits before the name at the height of its capitals. */
+h1 { display: flex; align-items: center; gap: .3em; }
+h1 .logo { width: .95em; height: .95em; flex: none; border-radius: .22em; }
 
 /* ── The bar ── pinned to the top, as in Orders: the name and the lists must never
    scroll away, however long the list grows. Solid, not
