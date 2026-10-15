@@ -282,7 +282,7 @@
 
     var note = el('textarea', 'note');
     note.value = i.note || '';
-    note.placeholder = 'Notes: a size, a brand, which one…';
+    note.placeholder = 'Note…';
     note.maxLength = 500;
     note.rows = Math.min(8, Math.max(2, (i.note || '').split('\n').length + 1));
     note.setAttribute('aria-label', 'Notes');
