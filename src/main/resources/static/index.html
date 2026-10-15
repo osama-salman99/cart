@@ -23,7 +23,6 @@
   <header class="bar" id="topbar">
     <div class="barline">
       <h1>Cart</h1>
-      <button class="btn quiet" id="copybtn" type="button" title="Copy what is still to buy, to send to someone">Copy list</button>
     </div>
     <nav class="tabs" id="tabs" aria-label="Lists"></nav>
     <div class="addbox">
@@ -763,20 +762,6 @@
     var title = $('add-title').value.trim();
     if (!title || !target()) { return; }
     add(title, target().id);
-  });
-
-  // ── Copying the list ──
-  $('copybtn').addEventListener('click', function () {
-    var l = current();
-    var groups = l ? [l] : lists.filter(function (x) { return toBuy(x.id).length; });
-    var text = groups.map(function (g) {
-      return g.name + '\n' + toBuy(g.id).map(function (i) { return '- ' + i.title + (i.note ? ' (' + i.note.replace(/\s+/g, ' ') + ')' : ''); }).join('\n');
-    }).join('\n\n');
-    var b = this;
-    function said(word) { b.textContent = word; setTimeout(function () { b.textContent = 'Copy list'; }, 1600); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { said('Copied'); }, function () { prompt('Copy the list:', text); });
-    } else { prompt('Copy the list:', text); }
   });
 
   // Another device may have changed the lists: catch up whenever this tab comes back into view,

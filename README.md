@@ -18,7 +18,6 @@ Page: https://cart.example.test (behind the example.test sign-in).
 - **Tapping** an item opens it: a note (a size, a brand, which one), an optional photo, which list it is on, rename,
   delete. Closed, a tiny mark after the name says there is a note or a photo.
 - **Holding** an item still to buy picks it up; drag it to put it in order, as in Milestones.
-- **Copy list** copies what is still to buy as plain text, to send to someone.
 - Ticking off and unticking within ten minutes counts as a slip, not as a purchase.
 
 A brand-new database starts with the lists in `src/main/resources/starter-list.txt`. That happens once:
