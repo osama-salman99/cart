@@ -1,0 +1,607 @@
+/* ── Atmosphere ─────────────────────────────────────────────────────────────
+   The same room as example.test, the sign-in page and the other services: Manrope,
+   a field of drifting light, and glass floating on it. The light is this service's
+   own: Cart's lime, with mint, sunflower and a pale lime beside it so the field reads
+   as light rather than a flat wash. It follows the phone: night when the system is
+   dark, a pale green morning when it is light, with the same glass and the same light. */
+:root {
+    color-scheme: light dark;
+    --night: #0F120C;
+    --text: #EEF3E6;
+    --soft: #A0AA92;
+    --gold: #A8E02A;   /* Cart's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --amber: #3FD08A;  /* mint */
+    --sun: #DDF59A;    /* pale lime */
+    --flame: #F2D33A;  /* sunflower */
+    --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
+    --glass: rgba(255, 255, 255, .045);
+    --glass-edge: rgba(255, 255, 255, .10);
+    /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
+    --lift: 255, 255, 255;
+    --glass-hi: rgba(255, 255, 255, .065);
+    --glass-touch: rgba(22, 28, 18, .42);
+    --menu: rgba(24, 30, 20, .94);
+    --menu-solid: rgb(24, 30, 20);
+    --shadow: rgba(0, 0, 0, .45);
+    --field-opacity: .5;
+    --gold-ink: var(--gold);   /* the colour as text: links, the date icon */
+    --sun-ink: var(--sun);
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --night: #F3F6EC;
+        --text: #1A2112;
+        --soft: #5D6851;
+        --glass: rgba(255, 255, 255, .58);
+        --glass-edge: rgba(40, 70, 20, .10);
+        --lift: 35, 55, 20;
+        --glass-hi: rgba(255, 255, 255, .78);
+        --glass-touch: rgba(255, 255, 255, .66);
+        --menu: rgba(255, 255, 255, .94);
+        --menu-solid: #FFFFFF;
+        --shadow: rgba(40, 70, 20, .18);
+        --field-opacity: .34;
+        --gold-ink: #4C7A06;
+        --sun-ink: #5E7A12;
+    }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--night);
+    color: var(--text);
+    font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+.field {
+    position: fixed;
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(28% 32% at 24% 22%, color-mix(in srgb, var(--gold)  46%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 20%, color-mix(in srgb, var(--flame) 40%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 16% 52%, color-mix(in srgb, var(--amber) 40%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 50% 50%, color-mix(in srgb, var(--sun)   26%, transparent) 0%, transparent 70%),
+        radial-gradient(22% 26% at 84% 52%, color-mix(in srgb, var(--gold)  40%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 24% 82%, color-mix(in srgb, var(--flame) 38%, transparent) 0%, transparent 70%),
+        radial-gradient(28% 32% at 76% 84%, color-mix(in srgb, var(--amber) 40%, transparent) 0%, transparent 70%);
+    filter: blur(46px) saturate(125%);
+    opacity: var(--field-opacity);
+    will-change: transform;
+    animation: drift 48s ease-in-out infinite alternate;
+}
+/* When something goes wrong the whole room says so before you read the line. */
+.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; opacity: .56; }
+@keyframes drift {
+    from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+    to   { transform: translate3d(3%, 2%, 0) scale(1.1); }
+}
+
+.wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding:
+        0
+        calc(16px + env(safe-area-inset-right))
+        calc(72px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+}
+
+h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
+
+/* ── The bar ── pinned to the top, as in Orders: the name, the lists and the add field must never
+   scroll away, however long the list grows. Solid, not
+   blurred: a blurred sticky bar stutters on a phone. It runs the full width of the window. */
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 calc(50% - 50vw) 8px;
+    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) calc(50vw - 50%) 14px;
+    background: var(--night);
+    border-bottom: 1px solid rgba(var(--lift), .10);
+}
+.barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn.quiet { background: none; border-color: transparent; color: var(--soft); }
+
+/* Section names read like the launcher's tile labels: small capitals with a lit pip. */
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin: 36px 0 12px;
+}
+h2::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+}
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+
+/* ── buttons ── glass, except the one you are most likely to want. */
+.btn {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 9px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+}
+.btn:active { transform: scale(.985); transition-duration: 90ms; }
+.btn.primary {
+    background: var(--gold);
+    border-color: color-mix(in srgb, var(--gold) 70%, #ffffff);
+    color: #172008;
+    font-weight: 800;
+    letter-spacing: -.01em;
+}
+.btn.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+/* .btn's display would otherwise override the hidden attribute and show "Show undone (0)". */
+.btn[hidden] { display: none; }
+.btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── "More": a small menu floating over the page ── */
+.more { position: relative; }
+.more summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-size: 15px;
+    color: var(--soft);
+    transition: color 200ms ease, background 200ms ease;
+}
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: " ▾"; }
+.more[open] summary::after { content: " ▴"; }
+.more[open] summary { color: var(--text); background: rgba(var(--lift), .06); }
+.more summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.moremenu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10;
+    min-width: 190px;
+    display: flex;
+    flex-direction: column;
+    padding: 5px;
+    background: var(--menu);
+    border: 1px solid rgba(var(--lift), .12);
+    border-radius: 14px;
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: 0 14px 40px var(--shadow);
+}
+.btn.menuitem {
+    text-align: left;
+    white-space: nowrap;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--text);
+}
+.btn.menuitem:focus-visible { outline-offset: -2px; }
+.btn.menuitem.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
+
+/* ── a problem: a lit strip with a left edge, a shape nothing else here has ── */
+.notice {
+    margin-top: 18px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent);
+    border-left: 3px solid var(--ember);
+    background: color-mix(in srgb, var(--ember) 14%, transparent);
+    color: color-mix(in srgb, var(--ember) 65%, var(--text));
+    font-size: 14px;
+}
+.notice.calm {
+    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
+    border-left-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+    color: var(--text);
+}
+
+/* ── cards: the fleet's glass tile, lit from below by the label's own colour ── */
+.list { display: grid; gap: 10px; }
+/* .list's display would otherwise override the hidden attribute and show the folded Reached list. */
+.list[hidden] { display: none; }
+
+.card {
+    --c: var(--soft);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    transition: border-color 220ms ease, background 220ms ease;
+}
+.card::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -40%;
+    background: radial-gradient(45% 45% at 12% 105%, var(--c) 0%, transparent 70%);
+    opacity: .22;
+    pointer-events: none;
+}
+.card.undone { opacity: .5; }
+.card.undone::before { opacity: 0; }
+
+
+/* ── adding: one glass field and the lit button ── */
+.add { display: flex; gap: 8px; margin-top: 12px; }
+.input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 16px;   /* below 16px iOS Safari zooms the page on focus */
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
+    color: var(--text);
+    transition: border-color 200ms ease, background 200ms ease;
+}
+.input::placeholder { color: var(--soft); font-weight: 300; }
+.input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(var(--lift), .08); }
+
+/* ── a thing to buy ── */
+.card { padding: 14px 16px; }
+.card.open { border-color: rgba(var(--lift), .16); }
+.row { display: flex; align-items: flex-start; gap: 12px; }
+/* With only a title beside it, the tick and the title share one middle line. */
+.row:not(:has(.sub)) { align-items: center; }
+.row:not(:has(.sub)) .tick { margin-top: 0; }
+
+/* Holding an item picks it up: a long press must not select its text or open the phone's menu. */
+#open .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#open .row input { -webkit-user-select: text; user-select: text; }
+/* While one is carried, the others slide aside to make room… */
+#open.sorting .card { transition: transform 260ms cubic-bezier(.2, .8, .2, 1), border-color 220ms ease, background 220ms ease; }
+/* …and the carried one rises a little off the page and follows the finger without lag. */
+#open.sorting .card.lifted {
+    z-index: 2;
+    scale: 1.03;
+    background: var(--glass-hi);
+    border-color: rgba(var(--lift), .22);
+    box-shadow: 0 18px 40px var(--shadow);
+    cursor: grabbing;
+    transition: scale 200ms cubic-bezier(.2, .8, .2, 1), box-shadow 200ms ease, background 200ms ease;
+}
+.card.settling { z-index: 2; }
+.grow { flex: 1; min-width: 0; cursor: pointer; }
+.title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
+.title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--soft); font-size: 13px; font-weight: 300; }
+
+/* The round tick that marks a thing bought. */
+.tick {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin-top: 1px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--gold) 55%, rgba(var(--lift), .3));
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
+.tick.on { background: var(--gold); border-color: var(--gold); }
+.tick.on::after { border-color: #142008; }
+.tick.small { width: 20px; height: 20px; margin-top: 2px; }
+.tick.small::after { width: 7px; height: 4px; }
+
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
+.btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
+
+.empty { color: var(--soft); font-weight: 300; padding: 8px 2px; }
+
+a { color: var(--gold-ink); }
+
+/* ── Cart ── */
+
+/* Each list has a colour of its own: its tab, its cards' glow and its ticks. */
+.c-lime   { --c: #A8E02A; --c-ink: #A8E02A; }
+.c-sky    { --c: #4FB6F5; --c-ink: #4FB6F5; }
+.c-rose   { --c: #FF6FA8; --c-ink: #FF6FA8; }
+.c-amber  { --c: #FFB43A; --c-ink: #FFB43A; }
+.c-violet { --c: #A07CFF; --c-ink: #A07CFF; }
+.c-teal   { --c: #2ED1B8; --c-ink: #2ED1B8; }
+.c-orange { --c: #FF8A3D; --c-ink: #FF8A3D; }
+@media (prefers-color-scheme: light) {
+    .c-lime   { --c-ink: #4C7A06; }
+    .c-sky    { --c-ink: #1A6FA8; }
+    .c-rose   { --c-ink: #B8306A; }
+    .c-amber  { --c-ink: #9A5F00; }
+    .c-violet { --c-ink: #5B3BC4; }
+    .c-teal   { --c-ink: #0E7D6C; }
+    .c-orange { --c-ink: #B24E0C; }
+}
+.card .tick { border-color: color-mix(in srgb, var(--c) 60%, rgba(var(--lift), .3)); }
+.card .tick.on { background: var(--c); border-color: var(--c); }
+
+/* The lists, as a row of tabs under the name; it scrolls sideways when there are many. */
+.tabs {
+    display: flex;
+    gap: 6px;
+    margin: 12px calc(-1 * (50vw - 50%)) 0;
+    padding: 2px calc(50vw - 50%);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--lift), .12);
+    background: rgba(var(--lift), .05);
+    color: var(--soft);
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.tab .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--gold)); flex: none; }
+.tab .count { font-size: 12px; font-weight: 800; opacity: .75; }
+.tab.on {
+    color: var(--text);
+    background: color-mix(in srgb, var(--c, var(--gold)) 16%, transparent);
+    border-color: color-mix(in srgb, var(--c, var(--gold)) 55%, transparent);
+}
+.tab.on .pip { box-shadow: 0 0 8px var(--c, var(--gold)); }
+.tab.new { padding: 6px 11px; }
+.tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tabinput {
+    flex: none;
+    width: 150px;
+    font: inherit;
+    font-size: 16px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+    background: rgba(var(--lift), .08);
+    color: var(--text);
+    outline: none;
+}
+
+/* Suggestions while typing: the add field's own little menu, just under it. */
+.addbox { position: relative; }
+.suggest {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 30;
+    padding: 5px;
+    background: var(--menu-solid);
+    border: 1px solid rgba(var(--lift), .12);
+    border-radius: 14px;
+    box-shadow: 0 14px 40px var(--shadow);
+}
+.suggest[hidden] { display: none; }
+.suggest .hint { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); padding: 6px 10px 4px; }
+.pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+}
+.pick .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.pick .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .what b { font-weight: 800; }
+.pick .meta { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
+.pick.on { background: rgba(var(--lift), .09); }
+
+/* A section's name with a quiet action at its end ("Tick all"). */
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 26px 0 10px; }
+.head h2 { margin: 0; }
+.head h2::before { background: var(--c, var(--gold)); box-shadow: 0 0 8px var(--c, var(--gold)); }
+.head .btn { padding: 4px 10px; font-size: 13px; }
+
+#open .card { padding: 12px 14px; }
+.row { align-items: center; }
+.title { font-size: 16px; }
+/* The tiny marks after a name: a note, a photo. Only what is there; the rest opens on a tap. */
+.marks { display: inline-flex; gap: 4px; margin-left: 7px; vertical-align: 1px; color: var(--soft); opacity: .8; }
+.marks svg { display: block; }
+.times { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
+
+/* Bought: below what is still to buy, newest first, fading out the further down. */
+.card.bought { padding: 9px 14px; opacity: calc(.6 * var(--fade, 1)); transition: opacity 300ms ease, border-color 220ms ease, background 220ms ease; }
+.card.bought.open { opacity: .9; }
+.card.bought::before { opacity: .08; }
+.card.bought .title { font-weight: 500; font-size: 15px; color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
+.card.bought .tick { width: 22px; height: 22px; }
+.listname { color: var(--c-ink); font-weight: 500; }
+
+/* Opened up: the note, the photo, and what can be done to it. */
+.detail { margin: 12px 0 2px 38px; display: grid; gap: 12px; }
+.note {
+    width: 100%;
+    min-height: 64px;
+    resize: vertical;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.45;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--lift), .12);
+    background: rgba(var(--lift), .05);
+    color: var(--text);
+    transition: border-color 200ms ease, background 200ms ease;
+}
+.note::placeholder { color: var(--soft); font-weight: 300; }
+.note:focus { outline: none; border-color: color-mix(in srgb, var(--c) 60%, transparent); background: rgba(var(--lift), .08); }
+.photo {
+    display: block;
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--lift), .12);
+    cursor: zoom-in;
+    object-fit: cover;
+}
+.fileinput { display: none; }
+.moveto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.moveto .label { margin: 0 4px 0 0; }
+.moveto .tab { padding: 4px 10px; font-size: 13px; }
+
+/* A photo looked at full size: over everything, a tap anywhere closes it. */
+.viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    background: rgba(0, 0, 0, .86);
+    cursor: zoom-out;
+}
+.viewer img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+/* The list's own settings, at the very end of the page. */
+.listtools { margin-top: 40px; display: grid; gap: 10px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: var(--c);
+    cursor: pointer;
+    padding: 0;
+}
+.swatch.on { border-color: var(--text); box-shadow: 0 0 10px var(--c); }
+.more-bought { justify-self: start; }
+
+/* Touch: backdrop blur over an animating field is the one expensive thing here;
+   a phone gets tinted glass instead, as on the launcher. */
+@media (hover: none) {
+    .card, .moremenu { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .card { background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
+    .card::before { opacity: .26; }
+    .moremenu { background: var(--menu-solid); }
+}
+
+/* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
+   elsewhere, so there the same look comes from :active instead: only while the finger is down,
+   and quick to appear so even a short tap shows it. */
+@media (hover: hover) and (pointer: fine) {
+    .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
+    .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
+    .btn.menuitem:hover { background: rgba(var(--lift), .08); }
+    .card:hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
+    .tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
+    .more summary:hover { color: var(--text); background: rgba(var(--lift), .06); }
+    .x:hover { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); }
+}
+.btn:not(.primary):active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+.btn.menuitem:active { background: rgba(var(--lift), .08); transition-duration: 60ms; }
+.card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
+.tick:active { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); transition-duration: 60ms; }
+.more summary:active { color: var(--text); background: rgba(var(--lift), .06); transition-duration: 60ms; }
+.x:active { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); transition-duration: 60ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    .field { animation: none; }
+    .btn, .btn.primary:hover, .btn:active { transition: none; transform: none; }
+    #open.sorting .card, #open.sorting .card.lifted { transition: none; scale: none; }
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+    .tab:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
+    .pick:hover { background: rgba(var(--lift), .07); }
+    .card .tick:hover { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
+}
+.tab:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
+.pick:active { background: rgba(var(--lift), .07); }
+.card .tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
+
+/* The fleet's build chip: same look on every example.test page. */
+#osmosis-ver {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    z-index: 2147483000;
+    padding: 2px 5px;
+    border-top-right-radius: 4px;
+    background: #161b22;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    font: 600 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.02em;
+    color: #3fb950;
+    opacity: 0.85;
+    pointer-events: auto;
+    user-select: all;
+}
+
+#osmosis-ver.stale {
+    color: #f87171;
+}
+
+/* Opened from the home screen, the page runs into the phone's rounded corners and under the
+   home bar, which would clip the text of a tab pinned to the corner. There the tab stays in
+   the corner but grows into it, so the screen's curve rounds it off and the text sits clear. */
+/* In a browser tab the tag follows the phone: white on a light page, dark on a dark one. */
+#osmosis-ver{background:#fff;border-top-color:rgba(0,0,0,.12);border-right-color:rgba(0,0,0,.12);box-shadow:0 -1px 3px rgba(0,0,0,.06);color:#1a7f37}#osmosis-ver.stale{color:#d1242f}@media (prefers-color-scheme:dark){#osmosis-ver{background:#161B22;border-top-color:rgba(255,255,255,.14);border-right-color:rgba(255,255,255,.14);box-shadow:none;color:#3fb950}#osmosis-ver.stale{color:#f87171}}
+@media (display-mode:standalone),(hover:hover) and (pointer:fine){#osmosis-ver{--vb:rgba(255,255,255,.9);--vl:rgba(0,0,0,.12);left:24px;bottom:24px;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;opacity:1;font-size:11px;line-height:1;color:#1a7f37;transform:translate(-50%,50%) rotate(45deg)}#osmosis-ver.stale{color:#cf222e}#osmosis-ver::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150px;height:150px;margin:-129px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,transparent 45.5px,var(--vl) 46.5px,var(--vb) 47.5px);-webkit-mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg);mask:conic-gradient(transparent 128deg,#000 150deg 210deg,transparent 232deg)}@media (prefers-color-scheme:dark){#osmosis-ver{--vb:rgba(22,27,34,.92);--vl:rgba(255,255,255,.16);color:#3fb950}#osmosis-ver.stale{color:#f87171}}}@media (hover:hover) and (pointer:fine){#osmosis-ver{left:14px;bottom:14px}}

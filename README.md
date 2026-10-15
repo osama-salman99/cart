@@ -1,0 +1,34 @@
+# cart
+
+The lists of things to buy: Groceries, Apartment, Gifts, and any others you start.
+
+Page: https://cart.example.test (behind the example.test sign-in).
+
+## How it works
+
+- **Lists** are the tabs under the name, each with its own colour and a count of what is still to buy. **All** shows
+  every list at once, each under its own name, for a walk through a shop. A list can be renamed, recoloured, moved or
+  deleted at the bottom of its page; **+ List** starts a new one.
+- **Ticking** an item marks it bought: it slides down into **Bought**, newest first, fading out the further down.
+  Ticking it again puts it back on the list. Nothing bought is thrown away: it is what the add field suggests from.
+- **Adding** suggests everything written before, in any list, as you type, the most often bought first. With the
+  field empty it offers what that list is bought most ("Buy again"). Adding something that already exists, under any
+  list and in any state, removes the older one, so there is never a second "Bread"; its note, photo and the count of
+  how often it was bought carry over.
+- **Tapping** an item opens it: a note (a size, a brand, which one), an optional photo, which list it is on, rename,
+  delete. Closed, a tiny mark after the name says there is a note or a photo.
+- **Holding** an item still to buy picks it up; drag it to put it in order, as in Milestones.
+- **Copy list** copies what is still to buy as plain text, to send to someone.
+- Ticking off and unticking within ten minutes counts as a slip, not as a purchase.
+
+A brand-new database starts with the lists in `src/main/resources/starter-list.txt`. That happens once:
+emptying the lists later does not bring them back.
+
+Photos are shrunk by the page before upload (long side 1600 pixels, JPEG) and stored as files in `./data/photos`,
+next to the database.
+
+## Running
+
+Java 25, Spring Boot 4, auth-core and version-core as submodules. Ports 8280 (app) and 8281 (health), both on
+localhost. Data in `./data` (H2 plus photos). Build with `./gradlew clean build --parallel`; pushes to `master` are
+released and deployed.

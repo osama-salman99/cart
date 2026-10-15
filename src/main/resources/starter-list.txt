@@ -1,0 +1,34 @@
+# The lists a new Cart starts with (made-up examples):
+#
+#   ## List name | colour
+#   - Still to buy          + Bought before
+#   … ×3   bought three times        … | note   a size, a brand, which one
+#
+# Bought ones are listed most recent first.
+
+## Groceries | lime
+- Pasta
+- Milk
+- Rice
+- Apples ×1
++ Soap ×5
++ Coffee ×4 | whole beans
++ Tomatoes ×2
++ Batteries ×2 | AAA
++ Butter
++ Bananas ×6
++ Yoghurt ×2
++ Cheese
++ Oats ×2
++ Tea
++ Onions
++ Eggs ×3
+
+## Apartment | sky
+- Doormat
+- Desk lamp | warm white
++ Hooks ×2
++ Picture frame
+
+## Gifts | rose
+- Board game

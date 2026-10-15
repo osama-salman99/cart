@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cart</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F3F6EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F120C" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="field" id="field"></div>
+<div class="wrap">
+  <!-- Pinned to the top, as in Orders: the name, the lists and the add field never scroll away. -->
+  <header class="bar" id="topbar">
+    <div class="barline">
+      <h1>Cart</h1>
+      <button class="btn quiet" id="copybtn" type="button" title="Copy what is still to buy, to send to someone">Copy list</button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Lists"></nav>
+    <div class="addbox">
+      <form class="add" id="add" autocomplete="off">
+        <input class="input" id="add-title" name="title" maxlength="200" placeholder="Add something…" aria-label="Something to buy"
+               autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <div class="suggest" id="suggest" role="listbox" hidden></div>
+    </div>
+    <div id="problem" class="notice" hidden></div>
+  </header>
+
+  <div id="open"></div>
+  <div id="bought"></div>
+  <div id="listtools" class="listtools"></div>
+</div>
+
+<input type="file" accept="image/*" class="fileinput" id="photofile">
+
+<div id="osmosis-ver">@OSMOSIS_VERSION@</div>
+<script src="/version-badge.js"></script>
+<script>
+  // iOS Safari only applies :active (the pressed look) once some touch listener exists.
+  document.addEventListener('touchstart', function () {}, { passive: true });
+(function () {
+  'use strict';
+
+  var csrf = null;
+  var lists = [];
+  var items = [];
+  // Which list is shown ("all" or a list's id), which cards are opened up, which name is being
+  // renamed: all kept across redraws, and the list across visits.
+  var tab = remembered();
+  var open = {};
+  var renaming = null;
+  var addingList = false;
+  var showAllBought = false;
+  var BOUGHT_SHOWN = 12;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function remembered() {
+    try { return localStorage.getItem('cart.tab') || null; } catch (e) { return null; }
+  }
+  function remember() {
+    try { localStorage.setItem('cart.tab', String(tab)); } catch (e) { /* only a convenience */ }
+  }
+
+  function csrfToken(force) {
+    if (csrf && !force) { return Promise.resolve(csrf); }
+    return fetch('/api/csrf', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out? Reload the page.')); })
+      .then(function (token) { csrf = token; return token; });
+  }
+
+  // Every change answers with everything; the page redraws from it.
+  function send(method, path, body, retry, contentType) {
+    return csrfToken(retry).then(function (token) {
+      var headers = {};
+      headers[token.headerName] = token.token;
+      var payload;
+      if (contentType) { headers['Content-Type'] = contentType; payload = body; }
+      else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
+      return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: payload });
+    }).then(function (r) {
+      if (r.status === 403 && !retry) { return send(method, path, body, true, contentType); }
+      if (!r.ok) {
+        return r.json().catch(function () { return {}; }).then(function (e) {
+          throw new Error(e.message || 'That did not save (' + r.status + ').');
+        });
+      }
+      return r.json();
+    }).then(function (data) {
+      problem(null);
+      take(data);
+      render();
+      return true;
+    }).catch(function (e) { problem(e.message); return false; });
+  }
+
+  function load() {
+    return fetch('/api/cart', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the lists (' + r.status + ').')); })
+      .then(function (data) { problem(null); take(data); render(); })
+      .catch(function (e) { problem(e.message); });
+  }
+
+  function take(data) {
+    lists = data.categories;
+    items = data.items;
+    if (tab !== 'all' && !listById(tab)) { tab = lists.length ? String(lists[0].id) : 'all'; }
+  }
+
+  function problem(text) {
+    var el = $('problem');
+    el.hidden = !text;
+    el.textContent = text || '';
+    $('field').classList.toggle('fail', !!text);
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    return e;
+  }
+
+  function button(cls, text, title, onClick) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    if (title) { b.title = title; b.setAttribute('aria-label', title); }
+    b.addEventListener('click', function (e) { e.stopPropagation(); onClick(e); });
+    return b;
+  }
+
+  function listById(id) {
+    for (var i = 0; i < lists.length; i++) { if (String(lists[i].id) === String(id)) { return lists[i]; } }
+    return null;
+  }
+  function current() { return tab === 'all' ? null : listById(tab); }
+  // Where something typed goes: the list shown, or in "All" the first list.
+  function target() { return current() || lists[0]; }
+  function toBuy(listId) {
+    return items.filter(function (i) { return !i.checkedAt && (listId === undefined || i.categoryId === listId); });
+  }
+  function boughtIn(listId) {
+    return items.filter(function (i) { return i.checkedAt && (listId === undefined || i.categoryId === listId); })
+      .sort(function (a, b) { return Date.parse(b.checkedAt) - Date.parse(a.checkedAt); });
+  }
+
+  function shortDate(iso) {
+    var d = new Date(iso), opts = { day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== new Date().getFullYear()) { opts.year = 'numeric'; }
+    return d.toLocaleDateString('en-GB', opts);
+  }
+
+  var NOTE = '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M1.5 2.5h7M1.5 5h7M1.5 7.5h4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+  var PHOTO = '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="1" y="1.5" width="8" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 7.4l2-2.2 1.4 1.4 1-1 1.1 1.8" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>';
+
+  // ── Tabs ──
+  function renderTabs() {
+    var box = $('tabs');
+    var keep = box.scrollLeft;
+    box.replaceChildren();
+    function make(id, name, colour, count) {
+      var t = el('button', 'tab' + (String(tab) === String(id) ? ' on' : '') + (colour ? ' c-' + colour : ''));
+      t.type = 'button';
+      if (colour) { t.appendChild(el('span', 'pip')); }
+      t.appendChild(el('span', null, name));
+      if (count) { t.appendChild(el('span', 'count', String(count))); }
+      t.addEventListener('click', function () {
+        if (String(tab) === String(id)) { return; }
+        tab = String(id);
+        remember();
+        open = {};
+        showAllBought = false;
+        render();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      });
+      box.appendChild(t);
+      return t;
+    }
+    make('all', 'All', null, toBuy().length);
+    lists.forEach(function (l) { make(l.id, l.name, l.colour, toBuy(l.id).length); });
+    if (addingList) {
+      var input = el('input', 'tabinput');
+      input.maxLength = 60;
+      input.placeholder = 'New list…';
+      input.setAttribute('aria-label', 'Name of the new list');
+      var done = false;
+      function finish(save) {
+        if (done) { return; }
+        done = true;
+        addingList = false;
+        var name = input.value.trim();
+        if (save && name) {
+          send('POST', '/api/categories', { name: name }).then(function (ok) {
+            if (!ok) { return; }
+            var made = lists.filter(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })[0];
+            if (made) { tab = String(made.id); remember(); render(); }
+          });
+        } else { render(); }
+      }
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        if (e.key === 'Escape') { finish(false); }
+      });
+      input.addEventListener('blur', function () { finish(true); });
+      box.appendChild(input);
+      setTimeout(function () { input.focus(); input.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }, 0);
+    } else {
+      var plus = el('button', 'tab new', '+ List');
+      plus.type = 'button';
+      plus.title = 'Start a new list';
+      plus.addEventListener('click', function () { addingList = true; renderTabs(); });
+      box.appendChild(plus);
+    }
+    box.scrollLeft = keep;
+    var on = box.querySelector('.tab.on');
+    if (on && !addingList) {
+      var r = on.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (r.left < b.left || r.right > b.right) { on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+    }
+  }
+
+  // ── Items ──
+  function card(i, bought) {
+    var list = listById(i.categoryId) || { colour: 'lime', name: '' };
+    var c = el('article', 'card c-' + list.colour + (open[i.id] ? ' open' : '') + (bought ? ' bought' : ''));
+    c.dataset.id = i.id;
+    if (!bought) { c.dataset.group = tab === 'all' ? i.categoryId : 'one'; }
+    var row = el('div', 'row');
+    row.appendChild(button('tick' + (bought ? ' on' : ''), '', bought ? 'Put back on the list' : 'Bought', function () {
+      send('PATCH', '/api/items/' + i.id, { checked: !bought });
+    }));
+
+    var grow = el('div', 'grow');
+    if (renaming === i.id) {
+      grow.appendChild(renameInput(i.title, function (title) {
+        return send('PATCH', '/api/items/' + i.id, { title: title });
+      }, 'title edit'));
+    } else {
+      var title = el('div', 'title', i.title);
+      // A note or a photo shows only as a tiny mark; both open up on a tap.
+      if (i.note || i.photo) {
+        var marks = el('span', 'marks');
+        marks.innerHTML = (i.note ? NOTE : '') + (i.photo ? PHOTO : '');
+        marks.title = [i.note ? 'has a note' : null, i.photo ? 'has a photo' : null].filter(Boolean).join(' and ');
+        title.appendChild(marks);
+      }
+      grow.appendChild(title);
+      if (bought) {
+        var sub = el('div', 'sub');
+        if (tab === 'all') { sub.appendChild(el('span', 'listname', list.name)); }
+        sub.appendChild(el('span', null, shortDate(i.checkedAt) + (i.timesBought > 1 ? ' · bought ' + i.timesBought + '×' : '')));
+        grow.appendChild(sub);
+      }
+    }
+    grow.addEventListener('click', function () {
+      if (renaming === i.id) { return; }
+      open[i.id] = !open[i.id];
+      render();
+    });
+    row.appendChild(grow);
+    c.appendChild(row);
+    if (open[i.id]) { c.appendChild(detail(i, list)); }
+    return c;
+  }
+
+  function detail(i, list) {
+    var d = el('div', 'detail');
+
+    var note = el('textarea', 'note');
+    note.value = i.note || '';
+    note.placeholder = 'Notes: a size, a brand, which one…';
+    note.maxLength = 500;
+    note.rows = Math.min(8, Math.max(2, (i.note || '').split('\n').length + 1));
+    note.setAttribute('aria-label', 'Notes');
+    note.addEventListener('click', function (e) { e.stopPropagation(); });
+    note.addEventListener('blur', function () {
+      if (note.value.trim() !== (i.note || '')) { send('PATCH', '/api/items/' + i.id, { note: note.value }); }
+    });
+    d.appendChild(note);
+
+    if (i.photo) {
+      var img = el('img', 'photo');
+      img.src = '/photos/' + i.photo;
+      img.alt = 'Photo of ' + i.title;
+      img.addEventListener('click', function (e) { e.stopPropagation(); view(img.src); });
+      d.appendChild(img);
+    }
+
+    if (lists.length > 1) {
+      var move = el('div', 'moveto');
+      move.appendChild(el('span', 'label', 'List'));
+      lists.forEach(function (l) {
+        var t = button('tab c-' + l.colour + (l.id === i.categoryId ? ' on' : ''), '', null, function () {
+          if (l.id !== i.categoryId) { send('PATCH', '/api/items/' + i.id, { categoryId: l.id }); }
+        });
+        t.appendChild(el('span', 'pip'));
+        t.appendChild(el('span', null, l.name));
+        move.appendChild(t);
+      });
+      d.appendChild(move);
+    }
+
+    var tools = el('div', 'tools');
+    tools.appendChild(button('btn', i.photo ? 'New photo' : 'Add photo', null, function () { pickPhoto(i.id); }));
+    if (i.photo) {
+      tools.appendChild(button('btn', 'Remove photo', null, function () { send('DELETE', '/api/items/' + i.id + '/photo'); }));
+    }
+    tools.appendChild(button('btn', 'Rename', null, function () { renaming = i.id; render(); }));
+    tools.appendChild(button('btn danger', 'Delete', null, function () {
+      if (confirm('Delete "' + i.title + '"' + (i.checkedAt ? '? It will no longer be suggested.' : '?'))) {
+        delete open[i.id];
+        send('DELETE', '/api/items/' + i.id);
+      }
+    }));
+    d.appendChild(tools);
+    return d;
+  }
+
+  // An inline rename: Enter saves, Escape cancels, leaving the field saves.
+  function renameInput(value, save, cls) {
+    var input = el('input', 'input ' + cls);
+    input.value = value;
+    input.maxLength = 200;
+    input.setAttribute('aria-label', 'Name');
+    var finished = false;
+    function finish(keep) {
+      if (finished) { return; }
+      finished = true;
+      var title = input.value.trim();
+      renaming = null;
+      if (keep && title && title !== value) { save(title); } else { render(); }
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { finish(false); }
+    });
+    input.addEventListener('blur', function () { finish(true); });
+    input.addEventListener('click', function (e) { e.stopPropagation(); });
+    setTimeout(function () { input.focus(); input.select(); }, 0);
+    return input;
+  }
+
+  // ── Photos ──
+  // The phone's photo is shrunk here before it is sent: a long side of 1600 pixels is plenty to
+  // recognise a product, and keeps each one a few hundred kilobytes.
+  var photoFor = null;
+  function pickPhoto(id) {
+    photoFor = id;
+    $('photofile').value = '';
+    $('photofile').click();
+  }
+  $('photofile').addEventListener('change', function () {
+    var file = this.files && this.files[0], id = photoFor;
+    if (!file || !id) { return; }
+    problem(null);
+    shrink(file).then(function (blob) {
+      return send('POST', '/api/items/' + id + '/photo', blob, false, blob.type);
+    }).catch(function () { problem('That photo could not be read. Try a JPEG or PNG.'); });
+  });
+  function shrink(file) {
+    var MAX = 1600;
+    if (!window.createImageBitmap) { return Promise.resolve(file); }
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bmp) {
+      var k = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.round(bmp.width * k);
+      canvas.height = Math.round(bmp.height * k);
+      canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      return new Promise(function (resolve, reject) {
+        canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('no image')); }, 'image/jpeg', 0.82);
+      });
+    }, function () {
+      return /^image\/(jpeg|png|webp)$/.test(file.type) ? file : Promise.reject(new Error('unreadable'));
+    });
+  }
+  function view(src) {
+    var v = el('div', 'viewer');
+    var img = el('img');
+    img.src = src;
+    v.appendChild(img);
+    v.addEventListener('click', function () { v.remove(); });
+    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { v.remove(); document.removeEventListener('keydown', esc); } });
+    document.body.appendChild(v);
+  }
+
+  // ── Drawing ──
+  function head(text, list, action) {
+    var h = el('div', 'head' + (list ? ' c-' + list.colour : ''));
+    h.appendChild(el('h2', null, text));
+    if (action) { h.appendChild(action); }
+    return h;
+  }
+
+  function render() {
+    var before = where();
+    renderTabs();
+    var l = current();
+    $('add-title').placeholder = target() ? 'Add to ' + target().name + '…' : 'Add something…';
+
+    // Still to buy: one list, or in "All" every list under its own name.
+    var openBox = $('open');
+    openBox.replaceChildren();
+    var groups = l ? [l] : lists.filter(function (x) { return toBuy(x.id).length; });
+    groups.forEach(function (g) {
+      var mine = toBuy(g.id);
+      var tickAll = mine.length > 1 ? button('btn quiet', 'Tick all', 'Mark everything here bought', function () {
+        if (confirm('Mark all ' + mine.length + ' things in ' + g.name + ' as bought?')) {
+          send('POST', '/api/items/check-all', { categoryId: g.id, checked: true });
+        }
+      }) : null;
+      openBox.appendChild(head(l ? 'To buy' : g.name, g, tickAll));
+      var box = el('div', 'list');
+      box.dataset.list = g.id;
+      mine.forEach(function (i) { box.appendChild(card(i, false)); });
+      if (!mine.length) {
+        box.appendChild(el('div', 'empty', boughtIn(g.id).length ? 'All bought. Add the next thing above, or tap one below to buy it again.' : 'Nothing yet. Add the first thing above.'));
+      }
+      openBox.appendChild(box);
+    });
+    if (!l && !groups.length) {
+      openBox.appendChild(head('To buy'));
+      openBox.appendChild(el('div', 'empty', 'Everything is bought. Nice.'));
+    }
+
+    // Bought before: newest first, fading the further down; a tap on the tick puts one back.
+    var boughtBox = $('bought');
+    boughtBox.replaceChildren();
+    var done = boughtIn(l ? l.id : undefined);
+    if (done.length) {
+      boughtBox.appendChild(head('Bought · ' + done.length, l));
+      var list = el('div', 'list');
+      var shown = showAllBought ? done : done.slice(0, BOUGHT_SHOWN);
+      shown.forEach(function (i, n) {
+        var c = card(i, true);
+        c.style.setProperty('--fade', Math.max(0.35, Math.pow(0.93, n)).toFixed(2));
+        list.appendChild(c);
+      });
+      boughtBox.appendChild(list);
+      if (done.length > shown.length) {
+        var more = button('btn small more-bought', 'Show all ' + done.length, null, function () { showAllBought = true; render(); });
+        more.style.marginTop = '10px';
+        boughtBox.appendChild(more);
+      }
+    }
+
+    renderListTools(l);
+    glide(before);
+  }
+
+  // The shown list's own settings: its name, its colour, and removing it.
+  var COLOURS = ['lime', 'sky', 'rose', 'amber', 'violet', 'teal', 'orange'];
+  function renderListTools(l) {
+    var box = $('listtools');
+    box.replaceChildren();
+    if (!l) { return; }
+    box.appendChild(head('This list', l));
+    var sw = el('div', 'swatches');
+    COLOURS.forEach(function (c) {
+      var s = button('swatch c-' + c + (l.colour === c ? ' on' : ''), '', c, function () {
+        if (l.colour !== c) { send('PATCH', '/api/categories/' + l.id, { colour: c }); }
+      });
+      sw.appendChild(s);
+    });
+    box.appendChild(sw);
+    var tools = el('div', 'tools');
+    tools.appendChild(button('btn', 'Rename', null, function () {
+      var name = prompt('New name for ' + l.name, l.name);
+      if (name && name.trim() && name.trim() !== l.name) { send('PATCH', '/api/categories/' + l.id, { name: name }); }
+    }));
+    var idx = lists.indexOf(l);
+    if (idx > 0) {
+      tools.appendChild(button('btn', 'Move left', 'Show this list earlier', function () { swapList(idx, idx - 1); }));
+    }
+    if (idx < lists.length - 1) {
+      tools.appendChild(button('btn', 'Move right', 'Show this list later', function () { swapList(idx, idx + 1); }));
+    }
+    if (lists.length > 1) {
+      tools.appendChild(button('btn danger', 'Delete list', null, function () {
+        var n = items.filter(function (i) { return i.categoryId === l.id; }).length;
+        if (confirm('Delete the ' + l.name + ' list' + (n ? ' and the ' + n + ' things in it' : '') + '?')) {
+          send('DELETE', '/api/categories/' + l.id);
+        }
+      }));
+    }
+    box.appendChild(tools);
+  }
+  function swapList(a, b) {
+    var ids = lists.map(function (x) { return x.id; });
+    ids.splice(b, 0, ids.splice(a, 1)[0]);
+    send('POST', '/api/categories/order', { ids: ids });
+  }
+
+  // ── Moving smoothly ──
+  // Every redraw builds the cards afresh, so a card that changed place would jump. Instead each
+  // one is drawn where it was a moment ago and slides to where it now belongs: an item ticked off
+  // glides down into Bought, one put back rises to the list.
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var settling = null;   // the card just dropped: it also sets itself down
+
+  function where() {
+    var at = {};
+    document.querySelectorAll('.card[data-id]').forEach(function (c) { at[c.dataset.id] = c.getBoundingClientRect().top; });
+    return at;
+  }
+
+  function glide(before) {
+    var dropped = settling;
+    settling = null;
+    if (still.matches) { return; }
+    document.querySelectorAll('.card[data-id]').forEach(function (c) {
+      var was = before[c.dataset.id];
+      if (was === undefined) { return; }
+      var by = was - c.getBoundingClientRect().top;
+      var isDropped = dropped && dropped.id === c.dataset.id;
+      if (Math.abs(by) < 1 && !isDropped) { return; }
+      // Far jumps (into a long Bought list) would streak across the screen; those only fade in.
+      if (Math.abs(by) > window.innerHeight) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 300 }); return; }
+      var from = { transform: 'translateY(' + by + 'px)' };
+      var to = { transform: 'none' };
+      if (isDropped) {
+        from.transform += ' scale(1.03)';
+        from.boxShadow = dropped.shadow;
+        to.boxShadow = '0 0 0 transparent';
+        c.classList.add('settling');
+      }
+      c.animate([from, to], { duration: isDropped ? 300 : 360, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+        .finished.then(function () { c.classList.remove('settling'); }, function () { c.classList.remove('settling'); });
+    });
+  }
+
+  // ── Holding an item picks it up ──
+  // As in Milestones: hold still on an item for a moment and it lifts; it then follows the finger
+  // (or mouse), the others in its list make room, and letting go sets it down there. Moving before
+  // it lifts is just a scroll. In "All" each item moves only within its own list.
+  var HOLD = 380, SLOP = 8;
+  var press = null, drag = null, swallowClick = false;
+
+  function point(e) {
+    var t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
+    return { x: t.clientX, y: t.clientY };
+  }
+
+  function down(e) {
+    if (press || drag || renaming || (e.type === 'mousedown' && e.button !== 0)) { return; }
+    var target = e.target;
+    var c = target.closest && target.closest('#open .card');
+    if (!c || !target.closest('.row') || target.closest('button, input, textarea')) { return; }
+    var p = point(e);
+    press = { card: c, x: p.x, y: p.y, timer: setTimeout(lift, HOLD) };
+  }
+
+  function lift() {
+    var c = press.card, startY = press.y;
+    press = null;
+    var box = c.parentNode;
+    var cards = Array.prototype.filter.call(box.children, function (x) { return x.classList.contains('card'); });
+    if (cards.length < 2) { return; }
+    var gap = parseFloat(getComputedStyle(box).rowGap) || 10;
+    drag = {
+      box: box, card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c),
+      rects: cards.map(function (x) { var r = x.getBoundingClientRect(); return { top: r.top + window.scrollY, height: r.height }; }),
+      startY: startY + window.scrollY, y: startY, gap: gap, frame: 0
+    };
+    swallowClick = true;
+    $('open').classList.add('sorting');
+    c.classList.add('lifted');
+    if (navigator.vibrate) { navigator.vibrate(8); }
+    drag.frame = requestAnimationFrame(edgeScroll);
+  }
+
+  function carry(clientY) {
+    var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1];
+    var dy = clientY + window.scrollY - d.startY;
+    dy = Math.max(d.rects[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, dy));
+    d.card.style.transform = 'translateY(' + dy + 'px)';
+    // A neighbour makes room once the carried card's edge passes its middle, so even the end of
+    // the list can be reached when the cards differ in height.
+    var topEdge = me.top + dy, bottomEdge = topEdge + me.height, room = me.height + d.gap, to = d.from;
+    d.cards.forEach(function (x, i) {
+      var r = d.rects[i], theirs = r.top + r.height / 2, shift = 0;
+      if (i < d.from && topEdge < theirs) { shift = room; to--; }
+      if (i > d.from && bottomEdge > theirs) { shift = -room; to++; }
+      if (i !== d.from) { x.style.transform = shift ? 'translateY(' + shift + 'px)' : ''; }
+    });
+    d.to = to;
+  }
+
+  // Near the top or bottom of the screen the page scrolls on by itself, so an item can travel
+  // further than one screen.
+  function edgeScroll() {
+    if (!drag) { return; }
+    var edge = 72, speed = 0, h = window.innerHeight;
+    var top = $('topbar').getBoundingClientRect().bottom + edge;
+    if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
+    if (drag.y > h - edge) { speed = Math.ceil((drag.y - (h - edge)) / 5); }
+    if (speed) { window.scrollBy(0, speed); }
+    carry(drag.y);
+    drag.frame = requestAnimationFrame(edgeScroll);
+  }
+
+  function move(e) {
+    if (press) {
+      var p = point(e);
+      if (Math.abs(p.x - press.x) > SLOP || Math.abs(p.y - press.y) > SLOP) { clearTimeout(press.timer); press = null; }
+      return;
+    }
+    if (!drag) { return; }
+    if (e.cancelable) { e.preventDefault(); }   // the page holds still while an item is carried
+    drag.y = point(e).y;
+  }
+
+  function up(e) {
+    if (press) { clearTimeout(press.timer); press = null; return; }
+    if (!drag) { return; }
+    if (e && e.cancelable && e.type === 'touchend') { e.preventDefault(); }   // no click after a drop
+    setTimeout(function () { swallowClick = false; }, 350);
+    var d = drag;
+    drag = null;
+    cancelAnimationFrame(d.frame);
+    var order = d.cards.map(function (x) { return +x.dataset.id; });
+    order.splice(d.to, 0, order.splice(d.from, 1)[0]);
+    settling = { id: d.card.dataset.id, shadow: getComputedStyle(d.card).boxShadow };
+    $('open').classList.remove('sorting');
+    if (d.to === d.from) { render(); return; }
+    // Show the new order at once, then save it; the answer redraws in the same order.
+    var group = {};
+    order.forEach(function (id, i) { group[id] = i; });
+    var slots = items.filter(function (m) { return group[m.id] !== undefined; });
+    var sorted = slots.slice().sort(function (a, b) { return group[a.id] - group[b.id]; });
+    items = items.map(function (m) { return group[m.id] === undefined ? m : sorted[slots.indexOf(m)]; });
+    render();
+    send('POST', '/api/items/order', { ids: items.filter(function (m) { return !m.checkedAt; }).map(function (m) { return m.id; }) });
+  }
+
+  document.addEventListener('touchstart', down, { passive: true });
+  document.addEventListener('touchmove', move, { passive: false });
+  document.addEventListener('touchend', up, { passive: false });
+  document.addEventListener('touchcancel', function () { up(null); });
+  document.addEventListener('mousedown', down);
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+  document.addEventListener('contextmenu', function (e) { if (press || drag) { e.preventDefault(); } });
+  // A long press (or a drop) must not also open the item it ended on.
+  document.addEventListener('click', function (e) {
+    if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; }
+  }, true);
+
+  // ── Adding, with suggestions ──
+  // Typing offers everything written before, in any list: what starts with the letters first,
+  // then what has them at the start of a word, then anywhere; the most bought first within each.
+  // An empty field offers what this list is bought most, ready to buy again.
+  var picks = [], picked = -1;
+
+  function fold(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+  function suggestions(text) {
+    var q = fold(text.trim());
+    if (!q) {
+      var l = current();
+      return { hint: 'Buy again', list: boughtIn(l ? l.id : undefined).slice()
+        .sort(function (a, b) { return b.timesBought - a.timesBought || Date.parse(b.checkedAt) - Date.parse(a.checkedAt); })
+        .slice(0, 6) };
+    }
+    var scored = [];
+    items.forEach(function (i) {
+      var t = fold(i.title), at = t.indexOf(q);
+      if (at < 0) { return; }
+      var rank = at === 0 ? 0 : /\s|[-/(]/.test(t.charAt(at - 1)) ? 1 : 2;
+      scored.push({ i: i, rank: rank });
+    });
+    scored.sort(function (a, b) {
+      return a.rank - b.rank || (a.i.checkedAt ? 0 : 1) - (b.i.checkedAt ? 0 : 1) || b.i.timesBought - a.i.timesBought || a.i.title.localeCompare(b.i.title);
+    });
+    // Exactly what is typed, already on the list, needs no suggestion.
+    return { hint: null, list: scored.slice(0, 6).map(function (s) { return s.i; }), q: q };
+  }
+
+  function showSuggestions() {
+    var input = $('add-title'), box = $('suggest');
+    if (document.activeElement !== input) { hideSuggestions(); return; }
+    var s = suggestions(input.value);
+    picks = s.list;
+    picked = -1;
+    box.replaceChildren();
+    if (!picks.length) { hideSuggestions(); return; }
+    if (s.hint) { box.appendChild(el('div', 'hint', s.hint)); }
+    picks.forEach(function (i, n) {
+      var list = listById(i.categoryId) || { colour: 'lime', name: '' };
+      var b = el('button', 'pick c-' + list.colour);
+      b.type = 'button';
+      b.setAttribute('role', 'option');
+      b.appendChild(el('span', 'pip'));
+      var what = el('span', 'what');
+      var t = i.title, at = s.q ? fold(t).indexOf(s.q) : -1;
+      if (at >= 0) {
+        what.appendChild(document.createTextNode(t.slice(0, at)));
+        what.appendChild(el('b', null, t.slice(at, at + s.q.length)));
+        what.appendChild(document.createTextNode(t.slice(at + s.q.length)));
+      } else { what.textContent = t; }
+      b.appendChild(what);
+      var meta = !i.checkedAt ? 'on ' + list.name : (tab === 'all' || i.categoryId !== target().id ? list.name + ' · ' : '') + (i.timesBought > 1 ? i.timesBought + '×' : shortDate(i.checkedAt));
+      b.appendChild(el('span', 'meta', meta));
+      // Pressing a suggestion must not first take the focus from the field (which would close the menu).
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function () { choose(n); });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function hideSuggestions() {
+    $('suggest').hidden = true;
+    $('add-title').setAttribute('aria-expanded', 'false');
+    picks = [];
+    picked = -1;
+  }
+
+  function highlight(n) {
+    picked = n;
+    $('suggest').querySelectorAll('.pick').forEach(function (b, k) { b.classList.toggle('on', k === n); });
+  }
+
+  // A suggestion picked goes on the list shown (in "All", back on its own list). Whatever was
+  // there under that name before is replaced, keeping its note, photo and how often it was bought.
+  function choose(n) {
+    var i = picks[n];
+    if (!i) { return; }
+    var to = current() ? current().id : i.categoryId;
+    add(i.title, to);
+  }
+
+  function add(title, listId) {
+    var input = $('add-title');
+    input.value = '';
+    hideSuggestions();
+    // The menu stays shut after an add, so the next tap lands on the list and not on a suggestion;
+    // typing again (or tapping the field) brings it back.
+    send('POST', '/api/items', { title: title, categoryId: listId }).then(function (ok) {
+      if (!ok) { input.value = title; }
+    });
+  }
+
+  $('add-title').addEventListener('input', showSuggestions);
+  $('add-title').addEventListener('focus', showSuggestions);
+  $('add-title').addEventListener('click', function () { if ($('suggest').hidden) { showSuggestions(); } });
+  $('add-title').addEventListener('blur', function () { setTimeout(hideSuggestions, 0); });
+  $('add-title').addEventListener('keydown', function (e) {
+    if ($('suggest').hidden) { return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); highlight((picked + 1) % picks.length); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); highlight(picked <= 0 ? picks.length - 1 : picked - 1); }
+    if (e.key === 'Escape') { hideSuggestions(); }
+  });
+
+  $('add').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (picked >= 0) { choose(picked); return; }
+    var title = $('add-title').value.trim();
+    if (!title || !target()) { return; }
+    add(title, target().id);
+  });
+
+  // ── Copying the list ──
+  $('copybtn').addEventListener('click', function () {
+    var l = current();
+    var groups = l ? [l] : lists.filter(function (x) { return toBuy(x.id).length; });
+    var text = groups.map(function (g) {
+      return g.name + '\n' + toBuy(g.id).map(function (i) { return '- ' + i.title + (i.note ? ' (' + i.note.replace(/\s+/g, ' ') + ')' : ''); }).join('\n');
+    }).join('\n\n');
+    var b = this;
+    function said(word) { b.textContent = word; setTimeout(function () { b.textContent = 'Copy list'; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { said('Copied'); }, function () { prompt('Copy the list:', text); });
+    } else { prompt('Copy the list:', text); }
+  });
+
+  // Another device may have changed the lists: catch up whenever this tab comes back into view,
+  // unless something is being typed or carried right now.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || drag) { return; }
+    var active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) { return; }
+    load();
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
