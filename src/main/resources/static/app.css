@@ -94,13 +94,13 @@ body {
     padding:
         0
         calc(16px + env(safe-area-inset-right))
-        calc(72px + env(safe-area-inset-bottom))
+        calc(120px + env(safe-area-inset-bottom))
         calc(16px + env(safe-area-inset-left));
 }
 
 h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
 
-/* ── The bar ── pinned to the top, as in Orders: the name, the lists and the add field must never
+/* ── The bar ── pinned to the top, as in Orders: the name and the lists must never
    scroll away, however long the list grows. Solid, not
    blurred: a blurred sticky bar stutters on a phone. It runs the full width of the window. */
 .bar {
@@ -264,7 +264,23 @@ h2::before {
 
 
 /* ── adding: one glass field and the lit button ── */
-.add { display: flex; gap: 8px; margin-top: 12px; }
+.add { display: flex; gap: 8px; }
+
+/* The add field's own bar, fixed to the bottom like a message box. Solid for the same reason as the
+   top bar; it rides up over the keyboard by --kb, and loses the home-bar gap while it does. */
+.dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--kb, 0px);
+    z-index: 25;
+    padding: 10px calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    background: var(--night);
+    border-top: 1px solid rgba(var(--lift), .10);
+}
+.keys .dock { padding-bottom: 10px; }
+.dock[hidden] { display: none; }
+.dock .addbox { max-width: 728px; margin: 0 auto; }
 .input {
     flex: 1;
     min-width: 0;
@@ -413,14 +429,20 @@ a { color: var(--gold-ink); }
     outline: none;
 }
 
-/* Suggestions while typing: the add field's own little menu, just under it. */
+/* Suggestions while typing: the add field's own little menu, opening upwards with the best match
+   nearest the field (and the thumb). */
 .addbox { position: relative; }
 .suggest {
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(100% + 6px);
+    bottom: calc(100% + 6px);
     z-index: 30;
+    display: flex;
+    flex-direction: column-reverse;
+    max-height: min(50vh, 380px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 5px;
     background: var(--menu-solid);
     border: 1px solid rgba(var(--lift), .12);
@@ -428,7 +450,7 @@ a { color: var(--gold-ink); }
     box-shadow: 0 14px 40px var(--shadow);
 }
 .suggest[hidden] { display: none; }
-.suggest .hint { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); padding: 6px 10px 4px; }
+.suggest .hint { order: 1; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); padding: 6px 10px 4px; }
 .pick {
     display: flex;
     align-items: center;

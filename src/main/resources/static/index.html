@@ -19,26 +19,30 @@
 <body>
 <div class="field" id="field"></div>
 <div class="wrap">
-  <!-- Pinned to the top, as in Orders: the name, the lists and the add field never scroll away. -->
+  <!-- Pinned to the top, as in Orders: the name and the lists never scroll away. -->
   <header class="bar" id="topbar">
     <div class="barline">
       <h1>Cart</h1>
     </div>
     <nav class="tabs" id="tabs" aria-label="Lists"></nav>
-    <div class="addbox">
-      <form class="add" id="add" autocomplete="off">
-        <input class="input" id="add-title" name="title" maxlength="200" placeholder="Add something…" aria-label="Something to buy"
-               autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
-        <button class="btn primary" type="submit">Add</button>
-      </form>
-      <div class="suggest" id="suggest" role="listbox" hidden></div>
-    </div>
     <div id="problem" class="notice" hidden></div>
   </header>
 
   <div id="open"></div>
   <div id="bought"></div>
   <div id="listtools" class="listtools"></div>
+</div>
+
+<!-- The add field floats at the bottom, under the thumb. "All" has no list to add to, so there it hides. -->
+<div class="dock" id="dock">
+  <div class="addbox">
+      <form class="add" id="add" autocomplete="off">
+        <input class="input" id="add-title" name="title" maxlength="200" placeholder="Add something…" aria-label="Something to buy"
+               autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <div class="suggest" id="suggest" role="listbox" hidden></div>
+  </div>
 </div>
 
 <input type="file" accept="image/*" class="fileinput" id="photofile">
@@ -405,6 +409,8 @@
     renderTabs();
     var l = current();
     $('add-title').placeholder = target() ? 'Add to ' + target().name + '…' : 'Add something…';
+    $('dock').hidden = !l;
+    if (!l && document.activeElement === $('add-title')) { $('add-title').blur(); }
 
     // Still to buy: one list, or in "All" every list under its own name.
     var openBox = $('open');
@@ -751,8 +757,9 @@
   $('add-title').addEventListener('blur', function () { setTimeout(hideSuggestions, 0); });
   $('add-title').addEventListener('keydown', function (e) {
     if ($('suggest').hidden) { return; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); highlight((picked + 1) % picks.length); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); highlight(picked <= 0 ? picks.length - 1 : picked - 1); }
+    // The menu opens upwards with the best match nearest the field, so Up walks away from it.
+    if (e.key === 'ArrowUp') { e.preventDefault(); highlight((picked + 1) % picks.length); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); highlight(picked <= 0 ? picks.length - 1 : picked - 1); }
     if (e.key === 'Escape') { hideSuggestions(); }
   });
 
@@ -763,6 +770,18 @@
     if (!title || !target()) { return; }
     add(title, target().id);
   });
+
+  // With the keyboard open a phone shrinks only what is visible, not the page, so a bar fixed to
+  // the bottom would sit behind the keys: lift it by however much the keyboard covers.
+  if (window.visualViewport) {
+    var dockOverKeys = function () {
+      var v = window.visualViewport, kb = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop));
+      document.documentElement.style.setProperty('--kb', kb + 'px');
+      document.documentElement.classList.toggle('keys', kb > 40);
+    };
+    window.visualViewport.addEventListener('resize', dockOverKeys);
+    window.visualViewport.addEventListener('scroll', dockOverKeys);
+  }
 
   // Another device may have changed the lists: catch up whenever this tab comes back into view,
   // unless something is being typed or carried right now.
