@@ -12,10 +12,12 @@ Page: https://cart.example.test (behind the example.test sign-in).
 - **Ticking** an item marks it bought: it slides down into **Bought**, newest first, fading out the further down.
   Ticking it again puts it back on the list. Nothing bought is thrown away: it is what the add field suggests from.
 - **Adding** suggests everything written before, in any list, as you type, the most often bought first. With the
-  field empty it offers what that list is bought most ("Buy again"). Adding something that already exists, under any
-  list and in any state, removes the older one, so there is never a second "Bread"; its note, photo and the count of
-  how often it was bought carry over.
-- **Tapping** an item opens it: a note (a size, a brand, which one), an optional photo, which list it is on, rename,
+  field empty it offers what that list is bought most ("Buy again"). Adding something still to buy on another list
+  puts that same item on this list too. Adding something bought before removes the older one, so there is never a
+  second "Bread"; its note, photo and the count of how often it was bought carry over.
+- **One item, several lists:** an item can be on more than one list and shows on each (in **All**, under each of
+  them). It is still one item: ticking it marks it bought everywhere.
+- **Tapping** an item opens it: a note (a size, a brand, which one), an optional photo, which lists it is on (tap one to add or remove it), rename,
   delete. Closed, a tiny mark after the name says there is a note or a photo.
 - **Holding** an item still to buy picks it up; drag it to put it in order, as in Milestones.
 - Ticking off and unticking within ten minutes counts as a slip, not as a purchase.

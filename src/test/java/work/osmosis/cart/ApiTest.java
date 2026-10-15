@@ -87,7 +87,7 @@ class ApiTest {
         String s = state();
         org.hamcrest.MatcherAssert.assertThat(JsonPath.read(s, "$.categories[*].name"), contains("Groceries", "Apartment", "Gifts"));
         long groceries = list(s, "Groceries");
-        List<String> open = JsonPath.read(s, "$.items[?(@.categoryId == " + groceries + " && @.checkedAt == null)].title");
+        List<String> open = JsonPath.read(s, "$.items[?(@.categoryIds[0] == " + groceries + " && @.checkedAt == null)].title");
         org.hamcrest.MatcherAssert.assertThat(open, contains("Pasta", "Milk", "Rice", "Apples"));
         mvc.perform(get("/api/cart").cookie(SIGNED_IN))
                 .andExpect(jsonPath("$.items", hasSize(21)))
@@ -116,7 +116,7 @@ class ApiTest {
         long again = item(s, "soap");
         mvc.perform(get("/api/cart").cookie(SIGNED_IN))
                 .andExpect(jsonPath("$.items[?(@.id == " + again + ")].title").value(contains("soap")))
-                .andExpect(jsonPath("$.items[?(@.id == " + again + ")].categoryId").value(contains((int) apartment)))
+                .andExpect(jsonPath("$.items[?(@.id == " + again + ")].categoryIds").value(contains(List.of((int) apartment))))
                 .andExpect(jsonPath("$.items[?(@.id == " + again + ")].checkedAt").value(contains((Object) null)))
                 .andExpect(jsonPath("$.items[?(@.id == " + again + ")].timesBought").value(contains(5)))
                 .andExpect(jsonPath("$.items[?(@.id == " + again + ")].note").value(contains("the green one")))
@@ -137,7 +137,7 @@ class ApiTest {
         mvc.perform(json(patch("/api/items/" + eggs), "{\"checked\":false}"))
                 .andExpect(jsonPath("$.items[?(@.id == " + eggs + ")].timesBought").value(contains(3)));
         long groceries = list(s, "Groceries");
-        List<String> open = JsonPath.read(state(), "$.items[?(@.categoryId == " + groceries + " && @.checkedAt == null)].title");
+        List<String> open = JsonPath.read(state(), "$.items[?(@.categoryIds[0] == " + groceries + " && @.checkedAt == null)].title");
         org.hamcrest.MatcherAssert.assertThat(open.get(open.size() - 1), org.hamcrest.Matchers.is("Eggs"));
     }
 
@@ -148,7 +148,7 @@ class ApiTest {
         String after = mvc.perform(json(post("/api/items/order"), "{\"ids\":[" + d + "," + a + "," + c + "," + b + "]}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         long groceries = list(s, "Groceries");
-        List<String> open = JsonPath.read(after, "$.items[?(@.categoryId == " + groceries + " && @.checkedAt == null)].title");
+        List<String> open = JsonPath.read(after, "$.items[?(@.categoryIds[0] == " + groceries + " && @.checkedAt == null)].title");
         org.hamcrest.MatcherAssert.assertThat(open, contains("Apples", "Pasta", "Rice", "Milk"));
     }
 
@@ -181,12 +181,36 @@ class ApiTest {
         long apartment = list(s, "Apartment");
         mvc.perform(delete("/api/categories/" + apartment).cookie(SIGNED_IN).with(csrf()))
                 .andExpect(jsonPath("$.categories", hasSize(3)))
-                .andExpect(jsonPath("$.items[?(@.categoryId == " + apartment + ")]", hasSize(0)));
+                .andExpect(jsonPath("$.items[?(" + apartment + " in @.categoryIds)]", hasSize(0)));
         for (String name : List.of("Groceries", "Gifts")) {
             mvc.perform(delete("/api/categories/" + list(state(), name)).cookie(SIGNED_IN).with(csrf())).andExpect(status().isOk());
         }
         mvc.perform(delete("/api/categories/" + list(state(), "Clothes")).cookie(SIGNED_IN).with(csrf()))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void oneItemCanBeOnSeveralListsAndIsBoughtOnAllOfThem() throws Exception {
+        String s = state();
+        long groceries = list(s, "Groceries"), gifts = list(s, "Gifts"), apartment = list(s, "Apartment");
+        s = mvc.perform(json(post("/api/items"), "{\"title\":\"Candles\",\"categoryId\":" + groceries + "}"))
+                .andReturn().getResponse().getContentAsString();
+        long candles = item(s, "Candles");
+        // Adding it again on another list, while still to buy, puts the same item there too.
+        s = mvc.perform(json(post("/api/items"), "{\"title\":\"candles\",\"categoryId\":" + gifts + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.id == " + candles + ")].categoryIds").value(contains(List.of((int) groceries, (int) gifts))))
+                .andReturn().getResponse().getContentAsString();
+        item(s, "Candles");
+        mvc.perform(json(patch("/api/items/" + candles), "{\"categoryIds\":[" + gifts + "," + apartment + "]}"))
+                .andExpect(jsonPath("$.items[?(@.id == " + candles + ")].categoryIds").value(contains(List.of((int) gifts, (int) apartment))));
+        mvc.perform(json(patch("/api/items/" + candles), "{\"checked\":true}"))
+                .andExpect(jsonPath("$.items[?(@.id == " + candles + ")].checkedAt", hasSize(1)))
+                .andExpect(jsonPath("$.items[?(@.id == " + candles + " && @.checkedAt == null)]", hasSize(0)));
+        mvc.perform(json(patch("/api/items/" + candles), "{\"categoryIds\":[]}")).andExpect(status().isBadRequest());
+        // Deleting one of its lists keeps it on the other.
+        mvc.perform(delete("/api/categories/" + gifts).cookie(SIGNED_IN).with(csrf()))
+                .andExpect(jsonPath("$.items[?(@.id == " + candles + ")].categoryIds").value(contains(List.of((int) apartment))));
     }
 
     @Test

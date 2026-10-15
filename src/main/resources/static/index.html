@@ -148,11 +148,15 @@
   function current() { return tab === 'all' ? null : listById(tab); }
   // Where something typed goes: the list shown, or in "All" the first list.
   function target() { return current() || lists[0]; }
+  // One item can be on several lists; it shows on each, and ticking it ticks it everywhere.
+  function isOn(i, listId) { return listId === undefined || i.categoryIds.indexOf(listId) >= 0; }
+  function listsOf(i) { return i.categoryIds.map(listById).filter(Boolean); }
+  function names(i) { return listsOf(i).map(function (l) { return l.name; }).join(', '); }
   function toBuy(listId) {
-    return items.filter(function (i) { return !i.checkedAt && (listId === undefined || i.categoryId === listId); });
+    return items.filter(function (i) { return !i.checkedAt && isOn(i, listId); });
   }
   function boughtIn(listId) {
-    return items.filter(function (i) { return i.checkedAt && (listId === undefined || i.categoryId === listId); })
+    return items.filter(function (i) { return i.checkedAt && isOn(i, listId); })
       .sort(function (a, b) { return Date.parse(b.checkedAt) - Date.parse(a.checkedAt); });
   }
 
@@ -231,11 +235,14 @@
   }
 
   // ── Items ──
-  function card(i, bought) {
-    var list = listById(i.categoryId) || { colour: 'lime', name: '' };
+  // inList: the list it is drawn under (it takes that list's colour); none for Bought.
+  function card(i, bought, inList) {
+    var list = inList || current() || listsOf(i)[0] || { colour: 'lime', name: '' };
     var c = el('article', 'card c-' + list.colour + (open[i.id] ? ' open' : '') + (bought ? ' bought' : ''));
     c.dataset.id = i.id;
-    if (!bought) { c.dataset.group = tab === 'all' ? i.categoryId : 'one'; }
+    // An item on two lists is drawn twice in "All"; the key tells the two cards apart.
+    c.dataset.key = (inList ? inList.id + ':' : '') + i.id;
+    if (!bought) { c.dataset.group = tab === 'all' ? list.id : 'one'; }
     var row = el('div', 'row');
     row.appendChild(button('tick' + (bought ? ' on' : ''), '', bought ? 'Put back on the list' : 'Bought', function () {
       send('PATCH', '/api/items/' + i.id, { checked: !bought });
@@ -258,7 +265,7 @@
       grow.appendChild(title);
       if (bought) {
         var sub = el('div', 'sub');
-        if (tab === 'all') { sub.appendChild(el('span', 'listname', list.name)); }
+        if (tab === 'all') { sub.appendChild(el('span', 'listname', names(i))); }
         sub.appendChild(el('span', null, shortDate(i.checkedAt) + (i.timesBought > 1 ? ' · bought ' + i.timesBought + '×' : '')));
         grow.appendChild(sub);
       }
@@ -270,11 +277,11 @@
     });
     row.appendChild(grow);
     c.appendChild(row);
-    if (open[i.id]) { c.appendChild(detail(i, list)); }
+    if (open[i.id]) { c.appendChild(detail(i)); }
     return c;
   }
 
-  function detail(i, list) {
+  function detail(i) {
     var d = el('div', 'detail');
 
     var note = el('textarea', 'note');
@@ -297,13 +304,17 @@
       d.appendChild(img);
     }
 
+    // Tapping a list puts it on or takes it off that list; it always stays on at least one.
     if (lists.length > 1) {
       var move = el('div', 'moveto');
-      move.appendChild(el('span', 'label', 'List'));
+      move.appendChild(el('span', 'label', 'Lists'));
       lists.forEach(function (l) {
-        var t = button('tab c-' + l.colour + (l.id === i.categoryId ? ' on' : ''), '', null, function () {
-          if (l.id !== i.categoryId) { send('PATCH', '/api/items/' + i.id, { categoryId: l.id }); }
+        var on = isOn(i, l.id);
+        var t = button('tab c-' + l.colour + (on ? ' on' : ''), '', null, function () {
+          var ids = on ? i.categoryIds.filter(function (x) { return x !== l.id; }) : i.categoryIds.concat([l.id]);
+          if (ids.length) { send('PATCH', '/api/items/' + i.id, { categoryIds: ids }); }
         });
+        t.setAttribute('aria-pressed', on ? 'true' : 'false');
         t.appendChild(el('span', 'pip'));
         t.appendChild(el('span', null, l.name));
         move.appendChild(t);
@@ -418,7 +429,7 @@
       openBox.appendChild(head(l ? 'To buy' : g.name, g));
       var box = el('div', 'list');
       box.dataset.list = g.id;
-      mine.forEach(function (i) { box.appendChild(card(i, false)); });
+      mine.forEach(function (i) { box.appendChild(card(i, false, g)); });
       if (!mine.length) {
         box.appendChild(el('div', 'empty', boughtIn(g.id).length ? 'All bought. Add the next thing above, or tap one below to buy it again.' : 'Nothing yet. Add the first thing above.'));
       }
@@ -477,8 +488,8 @@
     }
     if (lists.length > 1) {
       tools.appendChild(button('btn danger', 'Delete list', null, function () {
-        var n = items.filter(function (i) { return i.categoryId === l.id; }).length;
-        if (confirm('Delete the ' + l.name + ' list' + (n ? ' and the ' + n + ' things in it' : '') + '?')) {
+        var n = items.filter(function (i) { return i.categoryIds.length === 1 && isOn(i, l.id); }).length;
+        if (confirm('Delete the ' + l.name + ' list' + (n ? ' and the ' + n + ' things only on it' : '') + '?')) {
           send('DELETE', '/api/categories/' + l.id);
         }
       }));
@@ -500,7 +511,7 @@
 
   function where() {
     var at = {};
-    document.querySelectorAll('.card[data-id]').forEach(function (c) { at[c.dataset.id] = c.getBoundingClientRect().top; });
+    document.querySelectorAll('.card[data-key]').forEach(function (c) { at[c.dataset.key] = c.getBoundingClientRect().top; });
     return at;
   }
 
@@ -508,11 +519,11 @@
     var dropped = settling;
     settling = null;
     if (still.matches) { return; }
-    document.querySelectorAll('.card[data-id]').forEach(function (c) {
-      var was = before[c.dataset.id];
+    document.querySelectorAll('.card[data-key]').forEach(function (c) {
+      var was = before[c.dataset.key];
       if (was === undefined) { return; }
       var by = was - c.getBoundingClientRect().top;
-      var isDropped = dropped && dropped.id === c.dataset.id;
+      var isDropped = dropped && dropped.key === c.dataset.key;
       if (Math.abs(by) < 1 && !isDropped) { return; }
       // Far jumps (into a long Bought list) would streak across the screen; those only fade in.
       if (Math.abs(by) > window.innerHeight) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 300 }); return; }
@@ -620,7 +631,7 @@
     cancelAnimationFrame(d.frame);
     var order = d.cards.map(function (x) { return +x.dataset.id; });
     order.splice(d.to, 0, order.splice(d.from, 1)[0]);
-    settling = { id: d.card.dataset.id, shadow: getComputedStyle(d.card).boxShadow };
+    settling = { key: d.card.dataset.key, shadow: getComputedStyle(d.card).boxShadow };
     $('open').classList.remove('sorting');
     if (d.to === d.from) { render(); return; }
     // Show the new order at once, then save it; the answer redraws in the same order.
@@ -686,7 +697,7 @@
     if (!picks.length) { hideSuggestions(); return; }
     if (s.hint) { box.appendChild(el('div', 'hint', s.hint)); }
     picks.forEach(function (i, n) {
-      var list = listById(i.categoryId) || { colour: 'lime', name: '' };
+      var list = listsOf(i)[0] || { colour: 'lime', name: '' };
       var b = el('button', 'pick c-' + list.colour);
       b.type = 'button';
       b.setAttribute('role', 'option');
@@ -699,7 +710,7 @@
         what.appendChild(document.createTextNode(t.slice(at + s.q.length)));
       } else { what.textContent = t; }
       b.appendChild(what);
-      var meta = !i.checkedAt ? 'on ' + list.name : (tab === 'all' || i.categoryId !== target().id ? list.name + ' · ' : '') + (i.timesBought > 1 ? i.timesBought + '×' : shortDate(i.checkedAt));
+      var meta = !i.checkedAt ? 'on ' + names(i) : (tab === 'all' || !isOn(i, target().id) ? names(i) + ' · ' : '') + (i.timesBought > 1 ? i.timesBought + '×' : shortDate(i.checkedAt));
       b.appendChild(el('span', 'meta', meta));
       // Pressing a suggestion must not first take the focus from the field (which would close the menu).
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -722,12 +733,12 @@
     $('suggest').querySelectorAll('.pick').forEach(function (b, k) { b.classList.toggle('on', k === n); });
   }
 
-  // A suggestion picked goes on the list shown (in "All", back on its own list). Whatever was
-  // there under that name before is replaced, keeping its note, photo and how often it was bought.
+  // A suggestion picked goes on the list shown (in "All", back on its own list). One still to buy
+  // elsewhere joins this list too; one bought before is replaced, keeping its note, photo and count.
   function choose(n) {
     var i = picks[n];
     if (!i) { return; }
-    var to = current() ? current().id : i.categoryId;
+    var to = current() ? current().id : i.categoryIds[0];
     add(i.title, to);
   }
 

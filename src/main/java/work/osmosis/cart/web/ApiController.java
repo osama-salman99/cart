@@ -66,15 +66,27 @@ public class ApiController {
     // ── Items ──
 
     /**
-     * Adds {title, categoryId, note?} at the end of its list. The same thing written anywhere
-     * before (in any list, ticked or not, ignoring case) is removed, so buying bread again never
-     * leaves two "Bread"s about; how often it was bought, and its note, carry over.
+     * Adds {title, categoryId, note?} at the end of its list. If the same thing (ignoring case) is
+     * still to buy on another list, that one item goes on this list too. Otherwise the same thing
+     * written anywhere before (ticked off) is removed, so buying bread again never leaves two
+     * "Bread"s about; how often it was bought, and its note, carry over.
      */
     @PostMapping("/api/items")
     public Map<String, Object> add(@RequestBody Map<String, Object> body) {
         String title = text(body.get("title"), MAX_TITLE, "A name is needed.");
         Category list = category(number(body.get("categoryId")));
         String note = note(body.get("note"));
+        Item open = items.findAll().stream().filter(x -> x.getCheckedAt() == null && same(x.getTitle(), title))
+                .findFirst().orElse(null);
+        if (open != null) {
+            if (!open.isOn(list)) {
+                open.getAlsoOn().add(list);
+            }
+            if (note != null) {
+                open.setNote(note);
+            }
+            return list();
+        }
         String photo = null;
         int times = 0;
         for (Item older : items.findAll()) {
@@ -99,7 +111,7 @@ public class ApiController {
         return list();
     }
 
-    /** Changes only the fields sent: title, note, categoryId, checked (true/false). */
+    /** Changes only the fields sent: title, note, categoryIds (every list it is on), checked (true/false). */
     @PatchMapping("/api/items/{id}")
     public Map<String, Object> change(@PathVariable long id, @RequestBody Map<String, Object> body) {
         Item item = item(id);
@@ -123,12 +135,12 @@ public class ApiController {
         if (body.containsKey("note")) {
             item.setNote(note(body.get("note")));
         }
-        if (body.containsKey("categoryId")) {
-            Category to = category(number(body.get("categoryId")));
-            if (!to.getId().equals(item.getCategory().getId())) {
-                item.setCategory(to);
-                item.setPosition(nextPosition(to));
+        if (body.containsKey("categoryIds")) {
+            List<Long> ids = ids(Map.of("ids", body.get("categoryIds") == null ? List.of() : body.get("categoryIds")));
+            if (ids.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keep it on at least one list.");
             }
+            item.setLists(ids.stream().distinct().map(this::category).toList());
         }
         if (body.containsKey("checked")) {
             check(item, Boolean.TRUE.equals(body.get("checked")));
@@ -199,14 +211,28 @@ public class ApiController {
         return list();
     }
 
-    /** Removes a list and everything in it. The last list cannot go: there must be one to add to. */
+    /**
+     * Removes a list and everything only on it; what is on other lists too stays on those. The last
+     * list cannot go: there must be one to add to.
+     */
     @DeleteMapping("/api/categories/{id}")
     public Map<String, Object> deleteCategory(@PathVariable long id) {
         Category c = category(id);
         if (categories.count() <= 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Keep at least one list.");
         }
-        items.findAllByCategory(c).forEach(this::remove);
+        for (Item i : items.findAll()) {
+            if (!i.isOn(c)) {
+                continue;
+            }
+            List<Category> rest = i.lists().stream().filter(x -> !x.getId().equals(c.getId())).toList();
+            if (rest.isEmpty()) {
+                remove(i);
+            } else {
+                i.setLists(rest);
+            }
+        }
+        items.flush();
         categories.delete(c);
         return list();
     }
@@ -245,7 +271,7 @@ public class ApiController {
                 item.setTimesBought(Math.max(0, item.getTimesBought() - 1));
             }
             item.setCheckedAt(null);
-            item.setPosition(nextPosition(item.getCategory()));
+            item.setPosition(item.lists().stream().mapToInt(this::nextPosition).max().orElse(0));
         }
     }
 
@@ -255,7 +281,7 @@ public class ApiController {
     }
 
     private int nextPosition(Category list) {
-        return items.findAllByCategory(list).stream().filter(x -> x.getCheckedAt() == null)
+        return items.findAll().stream().filter(x -> x.getCheckedAt() == null && x.isOn(list))
                 .mapToInt(Item::getPosition).max().orElse(-1) + 1;
     }
 
@@ -314,7 +340,7 @@ public class ApiController {
     private static Map<String, Object> view(Item i) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", i.getId());
-        out.put("categoryId", i.getCategory().getId());
+        out.put("categoryIds", i.lists().stream().map(Category::getId).toList());
         out.put("title", i.getTitle());
         out.put("note", i.getNote());
         // Changes whenever the photo does, so the page can use it to fetch the new one.

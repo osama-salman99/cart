@@ -7,12 +7,21 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * One thing to buy. Ticked off once bought, but kept: the ticked ones are the memory the add field
  * suggests from, and unticking one puts it straight back on the list.
+ *
+ * <p>One item can be on several lists at once and shows on each; it is still one thing, so ticking it
+ * marks it bought everywhere. Its first list is {@code category}, the rest are {@code alsoOn}.
  */
 @Entity
 public class Item {
@@ -24,6 +33,12 @@ public class Item {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
+
+    /** The lists it is on besides its first. */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "item_also_on", joinColumns = @JoinColumn(name = "item_id"),
+            inverseJoinColumns = @JoinColumn(name = "category_id"))
+    private Set<Category> alsoOn = new LinkedHashSet<>();
 
     @Column(nullable = false, length = 200)
     private String title;
@@ -62,7 +77,24 @@ public class Item {
 
     public Long getId() { return id; }
     public Category getCategory() { return category; }
-    public void setCategory(Category category) { this.category = category; }
+    public Set<Category> getAlsoOn() { return alsoOn; }
+
+    /** Every list it is on, its first list first. */
+    public List<Category> lists() {
+        return Stream.concat(Stream.of(category), alsoOn.stream()).toList();
+    }
+
+    public boolean isOn(Category list) {
+        return lists().stream().anyMatch(c -> c.getId().equals(list.getId()));
+    }
+
+    /** Puts it on exactly these lists (at least one), keeping its first list first if it stays. */
+    public void setLists(List<Category> lists) {
+        Category first = lists.stream().filter(c -> c.getId().equals(category.getId())).findFirst().orElse(lists.get(0));
+        category = first;
+        alsoOn.clear();
+        lists.stream().filter(c -> !c.getId().equals(first.getId())).forEach(alsoOn::add);
+    }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getNote() { return note; }
