@@ -566,8 +566,45 @@ a { color: var(--gold-ink); }
     object-fit: cover;
 }
 .fileinput { display: none; }
-.moveto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.moveto .label { margin: 0 4px 0 0; }
+.moveto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: -4px; }
+/* "Lists" on the left, the camera on the right; the lists themselves go on the line below. */
+.listhead { display: flex; align-items: center; justify-content: space-between; }
+.listhead .label { margin: 0; }
+.listhead .iconbtn { margin-left: auto; }
+.iconbtn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--lift), .13);
+    background: rgba(var(--lift), .06);
+    color: var(--text);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 160ms ease;
+}
+.iconbtn:active { background: rgba(var(--lift), .14); }
+/* A photo, with a small cross on its corner that takes it away. */
+.photoframe { position: relative; justify-self: start; max-width: 100%; }
+.unphoto {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
 .moveto .tab { padding: 4px 10px; font-size: 13px; }
 
 /* A photo looked at full size: over everything, a tap anywhere closes it. */
@@ -610,6 +647,7 @@ a { color: var(--gold-ink); }
    elsewhere, so there the same look comes from :active instead: only while the finger is down,
    and quick to appear so even a short tap shows it. */
 @media (hover: hover) and (pointer: fine) {
+    .iconbtn:hover { background: rgba(var(--lift), .12); }
     .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
     .btn.menuitem:hover { background: rgba(var(--lift), .08); }

@@ -154,6 +154,10 @@
       .sort(function (a, b) { return Date.parse(b.checkedAt) - Date.parse(a.checkedAt); });
   }
 
+  var CAMERA = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.8l1.4-2h5.6l1.4 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.7" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+
+  var CROSS = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
   var NOTE = '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M1.5 2.5h7M1.5 5h7M1.5 7.5h4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
   var PHOTO = '<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="1" y="1.5" width="8" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 7.4l2-2.2 1.4 1.4 1-1 1.1 1.8" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/></svg>';
 
@@ -284,17 +288,29 @@
     d.appendChild(note);
 
     if (i.photo) {
+      var frame = el('div', 'photoframe');
       var img = el('img', 'photo');
       img.src = '/photos/' + i.photo;
       img.alt = 'Photo of ' + i.title;
       img.addEventListener('click', function (e) { e.stopPropagation(); view(img.src); });
-      d.appendChild(img);
+      frame.appendChild(img);
+      var drop = button('unphoto', '', 'Remove photo', function () { send('DELETE', '/api/items/' + i.id + '/photo'); });
+      drop.innerHTML = CROSS;
+      frame.appendChild(drop);
+      d.appendChild(frame);
     }
+
+    // The lists' heading, with the camera at its right: a photo is added (or replaced) from there.
+    var head = el('div', 'listhead');
+    if (lists.length > 1) { head.appendChild(el('span', 'label', 'Lists')); }
+    var cam = button('iconbtn', '', i.photo ? 'Replace photo' : 'Add photo', function () { pickPhoto(i.id); });
+    cam.innerHTML = CAMERA;
+    head.appendChild(cam);
+    d.appendChild(head);
 
     // Tapping a list puts it on or takes it off that list; it always stays on at least one.
     if (lists.length > 1) {
       var move = el('div', 'moveto');
-      move.appendChild(el('span', 'label', 'Lists'));
       lists.forEach(function (l) {
         var on = isOn(i, l.id);
         var t = button('tab c-' + l.colour + (on ? ' on' : ''), '', null, function () {
@@ -310,10 +326,6 @@
     }
 
     var tools = el('div', 'tools');
-    tools.appendChild(button('btn', i.photo ? 'New photo' : 'Add photo', null, function () { pickPhoto(i.id); }));
-    if (i.photo) {
-      tools.appendChild(button('btn', 'Remove photo', null, function () { send('DELETE', '/api/items/' + i.id + '/photo'); }));
-    }
     tools.appendChild(button('btn', 'Rename', null, function () { renaming = i.id; render(); }));
     tools.appendChild(button('btn danger', 'Delete', null, function () {
       if (confirm('Delete "' + i.title + '"' + (i.checkedAt ? '? It will no longer be suggested.' : '?'))) {
