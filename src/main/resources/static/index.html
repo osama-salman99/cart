@@ -177,7 +177,7 @@
     function make(id, name, colour, count) {
       var t = el('button', 'tab' + (String(tab) === String(id) ? ' on' : '') + (colour ? ' c-' + colour : ''));
       t.type = 'button';
-      if (colour) { t.appendChild(el('span', 'pip')); }
+      if (colour) { t.appendChild(el('span', 'pip')); t.dataset.list = id; }
       t.appendChild(el('span', null, name));
       if (count) { t.appendChild(el('span', 'count', String(count))); }
       t.addEventListener('click', function () {
@@ -479,13 +479,6 @@
       var name = prompt('New name for ' + l.name, l.name);
       if (name && name.trim() && name.trim() !== l.name) { send('PATCH', '/api/categories/' + l.id, { name: name }); }
     }));
-    var idx = lists.indexOf(l);
-    if (idx > 0) {
-      tools.appendChild(button('btn', 'Move left', 'Show this list earlier', function () { swapList(idx, idx - 1); }));
-    }
-    if (idx < lists.length - 1) {
-      tools.appendChild(button('btn', 'Move right', 'Show this list later', function () { swapList(idx, idx + 1); }));
-    }
     if (lists.length > 1) {
       tools.appendChild(button('btn danger', 'Delete list', null, function () {
         var n = items.filter(function (i) { return i.categoryIds.length === 1 && isOn(i, l.id); }).length;
@@ -495,11 +488,6 @@
       }));
     }
     box.appendChild(tools);
-  }
-  function swapList(a, b) {
-    var ids = lists.map(function (x) { return x.id; });
-    ids.splice(b, 0, ids.splice(a, 1)[0]);
-    send('POST', '/api/categories/order', { ids: ids });
   }
 
   // ── Moving smoothly ──
@@ -543,7 +531,8 @@
   // ── Holding an item picks it up ──
   // As in Milestones: hold still on an item for a moment and it lifts; it then follows the finger
   // (or mouse), the others in its list make room, and letting go sets it down there. Moving before
-  // it lifts is just a scroll. In "All" each item moves only within its own list.
+  // it lifts is just a scroll. In "All" each item moves only within its own list. The list tabs
+  // are put in order the same way, sideways.
   var HOLD = 380, SLOP = 8;
   var press = null, drag = null, swallowClick = false;
 
@@ -554,37 +543,44 @@
 
   function down(e) {
     if (press || drag || renaming || (e.type === 'mousedown' && e.button !== 0)) { return; }
-    var target = e.target;
+    var target = e.target, p = point(e);
+    var tabEl = target.closest && target.closest('#tabs .tab[data-list]');
+    if (tabEl) { press = { card: tabEl, x: p.x, y: p.y, timer: setTimeout(lift, HOLD) }; return; }
     var c = target.closest && target.closest('#open .card');
     if (!c || !target.closest('.row') || target.closest('button, input, textarea')) { return; }
-    var p = point(e);
     press = { card: c, x: p.x, y: p.y, timer: setTimeout(lift, HOLD) };
   }
 
   function lift() {
-    var c = press.card, startY = press.y;
+    var c = press.card, across = c.classList.contains('tab'), startY = across ? press.x : press.y;
     press = null;
     var box = c.parentNode;
-    var cards = Array.prototype.filter.call(box.children, function (x) { return x.classList.contains('card'); });
+    var cards = Array.prototype.filter.call(box.children, function (x) { return across ? !!x.dataset.list : x.classList.contains('card'); });
     if (cards.length < 2) { return; }
-    var gap = parseFloat(getComputedStyle(box).rowGap) || 10;
+    var gap = parseFloat(across ? getComputedStyle(box).columnGap : getComputedStyle(box).rowGap) || 10;
+    // Sideways, "top" and "height" stand for the left edge and the width.
     drag = {
-      box: box, card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c),
-      rects: cards.map(function (x) { var r = x.getBoundingClientRect(); return { top: r.top + window.scrollY, height: r.height }; }),
-      startY: startY + window.scrollY, y: startY, gap: gap, frame: 0
+      box: box, card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c), across: across,
+      rects: cards.map(function (x) {
+        var r = x.getBoundingClientRect();
+        return across ? { top: r.left + box.scrollLeft, height: r.width } : { top: r.top + window.scrollY, height: r.height };
+      }),
+      startY: startY + scrolled(across, box), y: startY, gap: gap, frame: 0
     };
     swallowClick = true;
-    $('open').classList.add('sorting');
+    (across ? box : $('open')).classList.add('sorting');
     c.classList.add('lifted');
     if (navigator.vibrate) { navigator.vibrate(8); }
     drag.frame = requestAnimationFrame(edgeScroll);
   }
 
+  function scrolled(across, box) { return across ? box.scrollLeft : window.scrollY; }
+
   function carry(clientY) {
-    var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1];
-    var dy = clientY + window.scrollY - d.startY;
+    var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1], axis = d.across ? 'translateX(' : 'translateY(';
+    var dy = clientY + scrolled(d.across, d.box) - d.startY;
     dy = Math.max(d.rects[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, dy));
-    d.card.style.transform = 'translateY(' + dy + 'px)';
+    d.card.style.transform = axis + dy + 'px)';
     // A neighbour makes room once the carried card's edge passes its middle, so even the end of
     // the list can be reached when the cards differ in height.
     var topEdge = me.top + dy, bottomEdge = topEdge + me.height, room = me.height + d.gap, to = d.from;
@@ -592,20 +588,20 @@
       var r = d.rects[i], theirs = r.top + r.height / 2, shift = 0;
       if (i < d.from && topEdge < theirs) { shift = room; to--; }
       if (i > d.from && bottomEdge > theirs) { shift = -room; to++; }
-      if (i !== d.from) { x.style.transform = shift ? 'translateY(' + shift + 'px)' : ''; }
+      if (i !== d.from) { x.style.transform = shift ? axis + shift + 'px)' : ''; }
     });
     d.to = to;
   }
 
   // Near the top or bottom of the screen the page scrolls on by itself, so an item can travel
-  // further than one screen.
+  // further than one screen. A tab carried to either side scrolls the tabs along.
   function edgeScroll() {
     if (!drag) { return; }
-    var edge = 72, speed = 0, h = window.innerHeight;
-    var top = $('topbar').getBoundingClientRect().bottom + edge;
+    var edge = drag.across ? 48 : 72, speed = 0, h = drag.across ? window.innerWidth : window.innerHeight;
+    var top = drag.across ? edge : $('topbar').getBoundingClientRect().bottom + edge;
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     if (drag.y > h - edge) { speed = Math.ceil((drag.y - (h - edge)) / 5); }
-    if (speed) { window.scrollBy(0, speed); }
+    if (speed) { if (drag.across) { drag.box.scrollLeft += speed; } else { window.scrollBy(0, speed); } }
     carry(drag.y);
     drag.frame = requestAnimationFrame(edgeScroll);
   }
@@ -618,7 +614,7 @@
     }
     if (!drag) { return; }
     if (e.cancelable) { e.preventDefault(); }   // the page holds still while an item is carried
-    drag.y = point(e).y;
+    drag.y = drag.across ? point(e).x : point(e).y;
   }
 
   function up(e) {
@@ -629,6 +625,17 @@
     var d = drag;
     drag = null;
     cancelAnimationFrame(d.frame);
+    if (d.across) {
+      d.box.classList.remove('sorting');
+      var ids = d.cards.map(function (x) { return +x.dataset.list; });
+      ids.splice(d.to, 0, ids.splice(d.from, 1)[0]);
+      if (d.to !== d.from) {
+        lists = ids.map(listById);
+        send('POST', '/api/categories/order', { ids: ids });
+      }
+      render();
+      return;
+    }
     var order = d.cards.map(function (x) { return +x.dataset.id; });
     order.splice(d.to, 0, order.splice(d.from, 1)[0]);
     settling = { key: d.card.dataset.key, shadow: getComputedStyle(d.card).boxShadow };

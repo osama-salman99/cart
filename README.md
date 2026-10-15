@@ -7,8 +7,8 @@ Page: https://cart.example.test (behind the example.test sign-in).
 ## How it works
 
 - **Lists** are the tabs under the name, each with its own colour and a count of what is still to buy. **All** shows
-  every list at once, each under its own name, for a walk through a shop. A list can be renamed, recoloured, moved or
-  deleted at the bottom of its page; **+ List** starts a new one.
+  every list at once, each under its own name, for a walk through a shop. A list can be renamed, recoloured or
+  deleted at the bottom of its page, and put in order by holding its tab and dragging it; **+ List** starts a new one.
 - **Ticking** an item marks it bought: it slides down into **Bought**, newest first, fading out the further down.
   Ticking it again puts it back on the list. Nothing bought is thrown away: it is what the add field suggests from.
 - **Adding** suggests everything written before, in any list, as you type, the most often bought first. With the

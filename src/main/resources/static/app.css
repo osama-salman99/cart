@@ -320,6 +320,17 @@ h2::before {
     transition: scale 200ms cubic-bezier(.2, .8, .2, 1), box-shadow 200ms ease, background 200ms ease;
 }
 .card.settling { z-index: 2; }
+/* List tabs are put in order the same way, sideways. */
+#tabs .tab[data-list] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#tabs.sorting .tab { transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
+#tabs.sorting .tab.lifted {
+    position: relative;
+    z-index: 2;
+    scale: 1.06;
+    box-shadow: 0 10px 24px var(--shadow);
+    cursor: grabbing;
+    transition: scale 200ms cubic-bezier(.2, .8, .2, 1), box-shadow 200ms ease;
+}
 .grow { flex: 1; min-width: 0; cursor: pointer; }
 .title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
 .title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
@@ -583,7 +594,7 @@ a { color: var(--gold-ink); }
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
     .btn, .btn.primary:hover, .btn:active { transition: none; transform: none; }
-    #open.sorting .card, #open.sorting .card.lifted { transition: none; scale: none; }
+    #open.sorting .card, #open.sorting .card.lifted, #tabs.sorting .tab, #tabs.sorting .tab.lifted { transition: none; scale: none; }
 }
 
 
