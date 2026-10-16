@@ -424,6 +424,8 @@
     var l = current();
     $('add-title').placeholder = target() ? 'Add to ' + target().name + '…' : 'Add something…';
     $('dock').hidden = !l;
+    // Add takes the colour of the list it adds to.
+    $('dock').className = 'dock' + (l ? ' c-' + l.colour : '');
     if (!l && document.activeElement === $('add-title')) { $('add-title').blur(); }
 
     // Still to buy: one list, or in "All" every list under its own name.

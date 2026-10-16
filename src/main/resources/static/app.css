@@ -326,6 +326,8 @@ h2::before {
 .dock .addbox { max-width: 728px; margin: 0 auto; }
 /* Add is a round button with a plus, as tall as the field beside it, as in Milestones. */
 .btn.round { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+/* In the colour of the list it adds to. */
+.dock .btn.primary { background: var(--c, var(--gold)); border-color: color-mix(in srgb, var(--c, var(--gold)) 70%, #ffffff); }
 .input {
     flex: 1;
     min-width: 0;
@@ -660,6 +662,7 @@ a { color: var(--gold-ink); }
     .iconbtn:hover { background: rgba(var(--lift), .12); }
     .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
+    .dock .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--c, var(--gold)) 45%, transparent); }
     .btn.menuitem:hover { background: rgba(var(--lift), .08); }
     .card:hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
     .tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
