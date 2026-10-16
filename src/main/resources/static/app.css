@@ -305,7 +305,7 @@ h2::before {
 /* ── adding: one glass field and the lit button ── */
 .add { display: flex; gap: 8px; }
 
-/* The add field's own bar, fixed to the bottom like a message box. Solid for the same reason as the
+/* The add field's own bar, fixed to the bottom like a message box, in the same glass as the
    top bar; it rides up over the keyboard by --kb, and loses the home-bar gap while it does. */
 .dock {
     position: fixed;
@@ -314,8 +314,12 @@ h2::before {
     bottom: var(--kb, 0px);
     z-index: 25;
     padding: 10px calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-    background: var(--night);
-    border-top: 1px solid rgba(var(--lift), .10);
+    /* Frosted glass like the bar at the top, with no line: it thins out over its first few pixels. */
+    background: color-mix(in srgb, var(--night) 45%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
 }
 .keys .dock { padding-bottom: 10px; }
 .dock[hidden] { display: none; }
