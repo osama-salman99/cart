@@ -105,16 +105,20 @@ h1 { display: flex; align-items: center; gap: .3em; }
 h1 .logo { height: .8em; width: auto; aspect-ratio: 79 / 74; flex: none; fill: currentColor; color: var(--gold-ink); }
 
 /* ── The bar ── pinned to the top, as in Orders: the name and the lists must never
-   scroll away, however long the list grows. Solid, not
-   blurred: a blurred sticky bar stutters on a phone. It runs the full width of the window. */
+   scroll away, however long the list grows. Frosted glass: the list and the light show through it,
+   softened, with no line under it so it sits on the same level as the list. It runs the full width of the window. */
 .bar {
     position: sticky;
     top: 0;
     z-index: 20;
     margin: 0 calc(50% - 50vw) 8px;
     padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) calc(50vw - 50%) 14px;
-    background: var(--night);
-    border-bottom: 1px solid rgba(var(--lift), .10);
+    background: color-mix(in srgb, var(--night) 45%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    /* The glass thins out over its last few pixels, so the bar has no edge of its own. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
 }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .btn.quiet { background: none; border-color: transparent; color: var(--soft); }
