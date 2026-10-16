@@ -11,6 +11,7 @@ Page: https://cart.example.test (behind the example.test sign-in).
   deleted at the bottom of its page, and put in order by holding its tab and dragging it; **+ List** starts a new one.
 - **Ticking** an item marks it bought: it slides down into **Bought**, newest first, fading out the further down.
   Ticking it again puts it back on the list. Nothing bought is thrown away: it is what the add field suggests from.
+  In **All**, a bought item takes the colour of its leftmost list and names its lists only when it is on several.
 - **Adding** suggests everything written before, in any list, as you type, the most often bought first. With the
   field empty it offers what that list is bought most ("Buy again"). Adding something still to buy on another list
   puts that same item on this list too. Adding something bought before removes the older one, so there is never a

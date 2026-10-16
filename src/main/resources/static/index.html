@@ -147,7 +147,11 @@
   function target() { return current() || lists[0]; }
   // One item can be on several lists; it shows on each, and ticking it ticks it everywhere.
   function isOn(i, listId) { return listId === undefined || i.categoryIds.indexOf(listId) >= 0; }
-  function listsOf(i) { return i.categoryIds.map(listById).filter(Boolean); }
+  // In the order of the tabs, so the first one is the leftmost: a bought item takes its colour.
+  function listsOf(i) {
+    var ids = i.categoryIds.map(String);
+    return lists.filter(function (l) { return ids.indexOf(String(l.id)) >= 0; });
+  }
   function names(i) { return listsOf(i).map(function (l) { return l.name; }).join(', '); }
   function toBuy(listId) {
     return items.filter(function (i) { return !i.checkedAt && isOn(i, listId); });
@@ -257,8 +261,8 @@
         title.appendChild(marks);
       }
       grow.appendChild(title);
-      // In "All", a bought one says which lists it was on.
-      if (bought && tab === 'all') {
+      // In "All", a bought one on several lists names them; on one list its colour says enough.
+      if (bought && tab === 'all' && listsOf(i).length > 1) {
         var sub = el('div', 'sub');
         sub.appendChild(el('span', 'listname', names(i)));
         grow.appendChild(sub);
