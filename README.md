@@ -17,7 +17,7 @@ Page: https://cart.example.test (behind the example.test sign-in).
   second "Bread"; its note, photo and the count of how often it was bought carry over.
 - **One item, several lists:** an item can be on more than one list and shows on each (in **All**, under each of
   them). It is still one item: ticking it marks it bought everywhere.
-- **Tapping** an item opens it: a note (a size, a brand, which one), an optional photo (the camera beside "Lists" adds or
+- **Tapping** an item opens it: a note (a size, a brand, which one), an optional photo (the camera at the right of its lists adds or
   replaces it, the cross on its corner removes it), which lists it is on (tap one to add or remove it), rename,
   delete. Closed, a tiny mark after the name says there is a note or a photo.
 - **Holding** an item still to buy picks it up; drag it to put it in order, as in Milestones.

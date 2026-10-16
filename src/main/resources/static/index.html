@@ -303,13 +303,8 @@
       d.appendChild(frame);
     }
 
-    // The lists' heading, with the camera at its right: a photo is added (or replaced) from there.
+    // The lists on the left, the camera on the right: a photo is added (or replaced) from there.
     var head = el('div', 'listhead');
-    if (lists.length > 1) { head.appendChild(el('span', 'label', 'Lists')); }
-    var cam = button('iconbtn', '', i.photo ? 'Replace photo' : 'Add photo', function () { pickPhoto(i.id); });
-    cam.innerHTML = CAMERA;
-    head.appendChild(cam);
-    d.appendChild(head);
 
     // Tapping a list puts it on or takes it off that list; it always stays on at least one.
     if (lists.length > 1) {
@@ -325,8 +320,12 @@
         t.appendChild(el('span', null, l.name));
         move.appendChild(t);
       });
-      d.appendChild(move);
+      head.appendChild(move);
     }
+    var cam = button('iconbtn', '', i.photo ? 'Replace photo' : 'Add photo', function () { pickPhoto(i.id); });
+    cam.innerHTML = CAMERA;
+    head.appendChild(cam);
+    d.appendChild(head);
 
     var tools = el('div', 'tools');
     tools.appendChild(button('btn', 'Rename', null, function () { renaming = i.id; render(); }));

@@ -571,11 +571,10 @@ a { color: var(--gold-ink); }
     object-fit: cover;
 }
 .fileinput { display: none; }
-.moveto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: -4px; }
-/* "Lists" on the left, the camera on the right; the lists themselves go on the line below. */
-.listhead { display: flex; align-items: center; justify-content: space-between; }
-.listhead .label { margin: 0; }
-.listhead .iconbtn { margin-left: auto; }
+.moveto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+/* The lists on the left, the camera on the right of the same line. */
+.listhead { display: flex; align-items: flex-start; gap: 10px; }
+.listhead .iconbtn { margin-left: auto; flex: none; }
 .iconbtn {
     display: grid;
     place-items: center;
