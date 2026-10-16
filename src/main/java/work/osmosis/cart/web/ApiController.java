@@ -35,8 +35,10 @@ public class ApiController {
 
     static final int MAX_TITLE = 200, MAX_NOTE = 500, MAX_NAME = 60;
 
-    /** The colours a list can take; the page knows how to draw each. */
-    static final Set<String> COLOURS = Set.of("lime", "sky", "rose", "amber", "violet", "teal", "orange");
+    /** The colours a list can take, in the order new lists get them; the page knows how to draw each.
+     *  Cart's own lime is not one of them, so no list looks like the app itself. */
+    public static final List<String> PALETTE = List.of("sky", "rose", "amber", "violet", "teal", "orange");
+    static final Set<String> COLOURS = Set.copyOf(PALETTE);
 
     /** Unticked this soon after being ticked, a tick was a slip: it does not count as bought. */
     static final Duration SLIP = Duration.ofMinutes(10);
@@ -182,13 +184,16 @@ public class ApiController {
         if (all.stream().anyMatch(c -> same(c.getName(), name))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "There is already a list called " + name + ".");
         }
-        // The first colour no list has yet, so each new list looks different from the others.
-        List<String> order = List.of("lime", "sky", "rose", "amber", "violet", "teal", "orange");
-        String colour = order.stream().filter(c -> all.stream().noneMatch(x -> x.getColour().equals(c)))
-                .findFirst().orElse(order.get(all.size() % order.size()));
+        String colour = freeColour(all);
         int next = all.stream().mapToInt(Category::getPosition).max().orElse(-1) + 1;
         categories.save(new Category(name, colour, next));
         return list();
+    }
+
+    /** The first colour no list has yet, so each new list looks different from the others. */
+    public static String freeColour(List<Category> all) {
+        return PALETTE.stream().filter(c -> all.stream().noneMatch(x -> c.equals(x.getColour())))
+                .findFirst().orElse(PALETTE.get(all.size() % PALETTE.size()));
     }
 
     /** Changes only the fields sent: name, colour. */

@@ -67,7 +67,7 @@ public class StarterList implements ApplicationRunner {
             String line = raw.strip();
             if (line.startsWith("## ")) {
                 String[] parts = line.substring(3).split("\\|");
-                list = categories.save(new Category(parts[0].strip(), parts.length > 1 ? parts[1].strip() : "lime", lists++));
+                list = categories.save(new Category(parts[0].strip(), parts.length > 1 ? parts[1].strip() : "sky", lists++));
                 open = 0;
                 continue;
             }

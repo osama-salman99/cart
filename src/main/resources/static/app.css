@@ -416,7 +416,6 @@ a { color: var(--gold-ink); }
 /* ── Cart ── */
 
 /* Each list has a colour of its own: its tab, its cards' glow and its ticks. */
-.c-lime   { --c: #A8E02A; --c-ink: #A8E02A; }
 .c-sky    { --c: #4FB6F5; --c-ink: #4FB6F5; }
 .c-rose   { --c: #FF6FA8; --c-ink: #FF6FA8; }
 .c-amber  { --c: #FFB43A; --c-ink: #FFB43A; }
@@ -424,7 +423,6 @@ a { color: var(--gold-ink); }
 .c-teal   { --c: #2ED1B8; --c-ink: #2ED1B8; }
 .c-orange { --c: #FF8A3D; --c-ink: #FF8A3D; }
 @media (prefers-color-scheme: light) {
-    .c-lime   { --c-ink: #4C7A06; }
     .c-sky    { --c-ink: #1A6FA8; }
     .c-rose   { --c-ink: #B8306A; }
     .c-amber  { --c-ink: #9A5F00; }

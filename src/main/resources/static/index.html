@@ -235,7 +235,7 @@
   // ── Items ──
   // inList: the list it is drawn under (it takes that list's colour); none for Bought.
   function card(i, bought, inList) {
-    var list = inList || current() || listsOf(i)[0] || { colour: 'lime', name: '' };
+    var list = inList || current() || listsOf(i)[0] || { colour: 'sky', name: '' };
     var c = el('article', 'card c-' + list.colour + (open[i.id] ? ' open' : '') + (bought ? ' bought' : ''));
     c.dataset.id = i.id;
     // An item on two lists is drawn twice in "All"; the key tells the two cards apart.
@@ -468,7 +468,7 @@
   }
 
   // The shown list's own settings: its name, its colour, and removing it.
-  var COLOURS = ['lime', 'sky', 'rose', 'amber', 'violet', 'teal', 'orange'];
+  var COLOURS = ['sky', 'rose', 'amber', 'violet', 'teal', 'orange'];
   function renderListTools(l) {
     var box = $('listtools');
     box.replaceChildren();
@@ -802,7 +802,7 @@
     if (!picks.length) { hideSuggestions(); return; }
     if (s.hint) { box.appendChild(el('div', 'hint', s.hint)); }
     picks.forEach(function (i, n) {
-      var list = listsOf(i)[0] || { colour: 'lime', name: '' };
+      var list = listsOf(i)[0] || { colour: 'sky', name: '' };
       var b = el('button', 'pick c-' + list.colour);
       b.type = 'button';
       b.setAttribute('role', 'option');

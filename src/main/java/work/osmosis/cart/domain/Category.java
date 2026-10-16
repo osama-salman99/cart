@@ -18,7 +18,7 @@ public class Category {
     @Column(nullable = false, length = 60)
     private String name;
 
-    /** A name from the page's palette ("lime", "sky"…), not a colour code. */
+    /** A name from the page's palette ("sky", "rose"…), not a colour code. */
     @Column(nullable = false, length = 20)
     private String colour;
 

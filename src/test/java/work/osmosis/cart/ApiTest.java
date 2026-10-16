@@ -175,7 +175,7 @@ class ApiTest {
         String s = mvc.perform(json(post("/api/categories"), "{\"name\":\"Clothes\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categories[3].name").value("Clothes"))
-                .andExpect(jsonPath("$.categories[3].colour").value("amber"))
+                .andExpect(jsonPath("$.categories[3].colour").value("violet"))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(json(post("/api/categories"), "{\"name\":\"clothes\"}")).andExpect(status().isBadRequest());
         long apartment = list(s, "Apartment");

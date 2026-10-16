@@ -6,7 +6,7 @@
 #
 # Bought ones are listed most recent first.
 
-## Groceries | lime
+## Groceries | amber
 - Pasta
 - Milk
 - Rice
