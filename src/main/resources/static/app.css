@@ -421,14 +421,22 @@ a { color: var(--gold-ink); }
 .c-amber  { --c: #FFB43A; --c-ink: #FFB43A; }
 .c-violet { --c: #A07CFF; --c-ink: #A07CFF; }
 .c-teal   { --c: #2ED1B8; --c-ink: #2ED1B8; }
-.c-orange { --c: #FF8A3D; --c-ink: #FF8A3D; }
+.c-red     { --c: #FF5C5C; --c-ink: #FF5C5C; }
+.c-indigo  { --c: #6E7BFF; --c-ink: #6E7BFF; }
+.c-magenta { --c: #E266F0; --c-ink: #E266F0; }
+.c-tan     { --c: #C99A6B; --c-ink: #C99A6B; }
+.c-slate   { --c: #94A3B8; --c-ink: #94A3B8; }
 @media (prefers-color-scheme: light) {
     .c-sky    { --c-ink: #1A6FA8; }
     .c-rose   { --c-ink: #B8306A; }
     .c-amber  { --c-ink: #9A5F00; }
     .c-violet { --c-ink: #5B3BC4; }
     .c-teal   { --c-ink: #0E7D6C; }
-    .c-orange { --c-ink: #B24E0C; }
+    .c-red     { --c-ink: #B42323; }
+    .c-indigo  { --c-ink: #3A44C2; }
+    .c-magenta { --c-ink: #9B2AA8; }
+    .c-tan     { --c-ink: #7F5530; }
+    .c-slate   { --c-ink: #4A5A6E; }
 }
 .card .tick { border-color: color-mix(in srgb, var(--c) 60%, rgba(var(--lift), .3)); }
 .card .tick.on { background: var(--c); border-color: var(--c); }

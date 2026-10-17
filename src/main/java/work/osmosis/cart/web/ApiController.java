@@ -37,7 +37,7 @@ public class ApiController {
 
     /** The colours a list can take, in the order new lists get them; the page knows how to draw each.
      *  Cart's own lime is not one of them, so no list looks like the app itself. */
-    public static final List<String> PALETTE = List.of("sky", "rose", "amber", "violet", "teal", "orange");
+    public static final List<String> PALETTE = List.of("sky", "rose", "amber", "violet", "teal", "red", "indigo", "magenta", "tan", "slate");
     static final Set<String> COLOURS = Set.copyOf(PALETTE);
 
     /** Unticked this soon after being ticked, a tick was a slip: it does not count as bought. */
