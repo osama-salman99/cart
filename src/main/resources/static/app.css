@@ -573,6 +573,16 @@ a { color: var(--gold-ink); }
     color: var(--text);
     transition: border-color 200ms ease, background 200ms ease;
 }
+.notetext {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text);
+    padding: 0 2px;
+}
+.notetext a { color: var(--c-ink, var(--c)); text-decoration: underline; text-underline-offset: 2px; }
 .note::placeholder { color: var(--soft); font-weight: 300; }
 .note:focus { outline: none; border-color: color-mix(in srgb, var(--c) 60%, transparent); background: rgba(var(--lift), .08); }
 .photo {

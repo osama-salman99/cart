@@ -63,10 +63,11 @@
   var lists = [];
   var items = [];
   // Which list is shown ("all" or a list's id), which cards are opened up, which name is being
-  // renamed: all kept across redraws. Every visit starts on All.
+  // renamed, whose note is being written: all kept across redraws. Every visit starts on All.
   var tab = 'all';
   var open = {};
   var renaming = null;
+  var noting = null;
   var addingList = false;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -283,17 +284,23 @@
   function detail(i) {
     var d = el('div', 'detail');
 
-    var note = el('textarea', 'note');
-    note.value = i.note || '';
-    note.placeholder = 'Note…';
-    note.maxLength = 500;
-    note.rows = Math.min(8, Math.max(2, (i.note || '').split('\n').length + 1));
-    note.setAttribute('aria-label', 'Notes');
-    note.addEventListener('click', function (e) { e.stopPropagation(); });
-    note.addEventListener('blur', function () {
-      if (note.value.trim() !== (i.note || '')) { send('PATCH', '/api/items/' + i.id, { note: note.value }); }
-    });
-    d.appendChild(note);
+    // A note reads as plain text, links and all; it turns into a box only while being written.
+    if (noting === i.id) {
+      var note = el('textarea', 'note');
+      note.value = i.note || '';
+      note.placeholder = 'Note…';
+      note.maxLength = 500;
+      note.rows = Math.min(8, Math.max(2, (i.note || '').split('\n').length + 1));
+      note.setAttribute('aria-label', 'Notes');
+      note.addEventListener('click', function (e) { e.stopPropagation(); });
+      note.addEventListener('blur', function () {
+        noting = null;
+        if (note.value.trim() !== (i.note || '')) { send('PATCH', '/api/items/' + i.id, { note: note.value }); } else { render(); }
+      });
+      d.appendChild(note);
+    } else if (i.note) {
+      d.appendChild(noteText(i.note));
+    }
 
     if (i.photo) {
       var frame = el('div', 'photoframe');
@@ -341,6 +348,13 @@
       var field = document.querySelector('.card .title.edit');
       if (field) { field.focus(); field.select(); }
     }));
+    tools.appendChild(button('btn', i.note ? 'Edit note' : 'Add note', null, function () {
+      noting = i.id;
+      render();
+      // As with Rename: focused inside the tap so the keyboard opens, the cursor at the end.
+      var field = document.querySelector('.card textarea.note');
+      if (field) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
+    }));
     tools.appendChild(button('btn danger', 'Delete', null, function () {
       if (confirm('Delete "' + i.title + '"' + (i.checkedAt ? '? It will no longer be suggested.' : '?'))) {
         delete open[i.id];
@@ -349,6 +363,26 @@
     }));
     d.appendChild(tools);
     return d;
+  }
+
+  // A note as text, every web address in it a link that opens in the browser.
+  var LINK = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)/g;
+  function noteText(text) {
+    var box = el('div', 'notetext');
+    text.split(LINK).forEach(function (part, n) {
+      if (n % 2 === 0) { if (part) { box.appendChild(document.createTextNode(part)); } return; }
+      // A full stop or bracket after an address belongs to the sentence, not the link.
+      var tail = part.match(/[.,;:!?)\]]+$/);
+      var url = tail ? part.slice(0, -tail[0].length) : part;
+      var a = el('a', null, url);
+      a.href = /^https?:/i.test(url) ? url : 'https://' + url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      box.appendChild(a);
+      if (tail) { box.appendChild(document.createTextNode(tail[0])); }
+    });
+    box.addEventListener('click', function (e) { e.stopPropagation(); });
+    return box;
   }
 
   // An inline rename: Enter saves, Escape cancels, leaving the field saves.
@@ -557,7 +591,7 @@
   }
 
   function down(e) {
-    if (press || drag || swipe || renaming || (e.type === 'mousedown' && e.button !== 0)) { return; }
+    if (press || drag || swipe || renaming || noting || (e.type === 'mousedown' && e.button !== 0)) { return; }
     var target = e.target, p = point(e);
     // A card swiped open closes at the next touch anywhere but its delete button; a touch on
     // that card itself only closes it.
