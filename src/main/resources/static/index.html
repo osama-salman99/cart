@@ -366,7 +366,10 @@
     return d;
   }
 
-  // A note as text, every web address in it a link that opens in the browser.
+  // A note as text, every web address in it a link that opens in the browser. The iPhone's
+  // home-screen app would open it in its own little viewer instead, so there it is handed to Chrome.
+  var HOME_APP = (navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches)
+    && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
   var LINK = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)/g;
   function noteText(text) {
     var box = el('div', 'notetext');
@@ -377,7 +380,7 @@
       var url = tail ? part.slice(0, -tail[0].length) : part;
       var a = el('a', null, url);
       a.href = /^https?:/i.test(url) ? url : 'https://' + url;
-      a.target = '_blank';
+      if (HOME_APP) { a.href = a.href.replace(/^http(s?):/i, 'googlechrome$1:'); } else { a.target = '_blank'; }
       a.rel = 'noopener noreferrer';
       box.appendChild(a);
       if (tail) { box.appendChild(document.createTextNode(tail[0])); }
