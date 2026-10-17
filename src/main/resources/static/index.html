@@ -32,9 +32,12 @@
     <div id="problem" class="notice" hidden></div>
   </header>
 
-  <div id="open"></div>
-  <div id="bought"></div>
-  <div id="listtools" class="listtools"></div>
+  <!-- One list's page: a sideways swipe slides it out and the next list in. -->
+  <div id="pages">
+    <div id="open"></div>
+    <div id="bought"></div>
+    <div id="listtools" class="listtools"></div>
+  </div>
 </div>
 
 <!-- The add field floats at the bottom, under the thumb. "All" has no list to add to, so there it hides. -->
@@ -183,10 +186,8 @@
       if (count) { t.appendChild(el('span', 'count', String(count))); }
       t.addEventListener('click', function () {
         if (String(tab) === String(id)) { return; }
-        tab = String(id);
-        open = {};
-        render();
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        var order = pages();
+        turnTo(id, order.indexOf(String(id)) > order.indexOf(String(tab)) ? 1 : -1);
       });
       box.appendChild(t);
       return t;
@@ -230,7 +231,7 @@
     var on = box.querySelector('.tab.on');
     if (on && !addingList) {
       var r = on.getBoundingClientRect(), b = box.getBoundingClientRect();
-      if (r.left < b.left || r.right > b.right) { on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+      if (r.left < b.left || r.right > b.right) { on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
     }
   }
 
@@ -555,7 +556,7 @@
   function glide(before) {
     var dropped = settling;
     settling = null;
-    if (still.matches) { return; }
+    if (still.matches || turning) { return; }
     document.querySelectorAll('.card[data-key]').forEach(function (c) {
       var was = before[c.dataset.key];
       if (was === undefined) { return; }
@@ -604,6 +605,7 @@
     var tabEl = target.closest && target.closest('#tabs .tab[data-list]');
     if (tabEl) { press = { card: tabEl, x: p.x, y: p.y, timer: setTimeout(lift, HOLD) }; return; }
     var c = target.closest && target.closest('#open .card, #bought .card');
+    if (!c && e.type === 'touchstart') { startPage(target, p); return; }
     if (!c || !target.closest('.row') || target.closest('button, input, textarea')) { return; }
     // Bought items cannot be put in order, but they can be swiped away.
     press = { card: c, x: p.x, y: p.y, timer: c.closest('#open') ? setTimeout(lift, HOLD) : null };
@@ -665,6 +667,7 @@
   }
 
   function move(e) {
+    if (pager) { pageMove(e); return; }
     if (press) {
       var p = point(e), dx = p.x - press.x, dy = p.y - press.y;
       if (Math.abs(dx) > SLOP || Math.abs(dy) > SLOP) {
@@ -688,6 +691,7 @@
   }
 
   function up(e) {
+    if (pager) { pageEnd(); return; }
     if (press) { clearTimeout(press.timer); press = null; return; }
     if (swipe) { endSwipe(); return; }
     if (!drag) { return; }
@@ -720,6 +724,87 @@
     items = items.map(function (m) { return group[m.id] === undefined ? m : sorted[slots.indexOf(m)]; });
     render();
     send('POST', '/api/items/order', { ids: items.filter(function (m) { return !m.checkedAt; }).map(function (m) { return m.id; }) });
+  }
+
+  // ── Swiping between lists ──
+  // A sideways swipe anywhere but on an item turns to the next or previous list, in tab order.
+  // The page follows the finger and fades; let go past a fifth of the screen (or with a flick) and
+  // the next list slides in from that side, otherwise it springs back. Tapping a tab slides too.
+  var pager = null, turning = false;
+
+  function pages() { return ['all'].concat(lists.map(function (l) { return String(l.id); })); }
+
+  function startPage(target, p) {
+    // The screen's own edges belong to the browser's back and forward swipes.
+    if (target.closest('#tabs, .dock, .viewer, input, textarea, a') || p.x < 16 || p.x > window.innerWidth - 16) { return; }
+    pager = { x: p.x, y: p.y, dx: 0, on: false, last: p.x, at: Date.now(), speed: 0 };
+  }
+
+  function pageMove(e) {
+    var p = point(e), dx = p.x - pager.x, dy = p.y - pager.y;
+    if (!pager.on) {
+      if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) { return; }
+      // Mostly up or down: an ordinary scroll, left alone.
+      if (Math.abs(dx) < Math.abs(dy) * 1.2) { pager = null; return; }
+      pager.on = true;
+      pager.x = p.x;   // counted from here, so the page doesn't jump by the first few pixels
+      dx = 0;
+    }
+    if (e.cancelable) { e.preventDefault(); }
+    var now = Date.now();
+    if (now > pager.at) { pager.speed = 0.7 * (p.x - pager.last) / (now - pager.at) + 0.3 * pager.speed; }
+    pager.last = p.x;
+    pager.at = now;
+    var order = pages();
+    // Nothing further that way: the page gives a little, then springs back.
+    if (!order[order.indexOf(String(tab)) + (dx < 0 ? 1 : -1)]) { dx *= 0.25; }
+    pager.dx = dx;
+    var box = $('pages');
+    box.style.transform = 'translateX(' + dx + 'px)';
+    box.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / window.innerWidth * 0.6));
+  }
+
+  function pageEnd() {
+    var pg = pager;
+    pager = null;
+    if (!pg.on) { return; }
+    var order = pages(), dir = pg.dx < 0 ? 1 : -1, next = order[order.indexOf(String(tab)) + dir];
+    var flicked = Math.abs(pg.speed) > 0.4 && (pg.speed < 0) === (dir === 1);
+    if (next && (Math.abs(pg.dx) > window.innerWidth * 0.2 || flicked)) { turnTo(next, dir); return; }
+    var box = $('pages'), from = { transform: box.style.transform, opacity: box.style.opacity };
+    box.style.transform = '';
+    box.style.opacity = '';
+    if (!still.matches) { box.animate([from, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }
+  }
+
+  // The shown page slides out towards where the finger went (dir 1: to the left, for the next
+  // list), the new list is drawn while it is invisible, then slides in from the other side.
+  var turnCount = 0;
+  function turnTo(id, dir) {
+    var box = $('pages'), mine = ++turnCount, cs = getComputedStyle(box);
+    var from = { transform: cs.transform, opacity: cs.opacity };
+    box.getAnimations().forEach(function (a) { a.cancel(); });
+    box.style.transform = '';
+    box.style.opacity = '';
+    function show() {
+      tab = String(id);
+      open = {};
+      turning = true;
+      render();
+      turning = false;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (still.matches) { show(); return; }
+    var w = window.innerWidth;
+    box.animate([from, { transform: 'translateX(' + (-dir * w * 0.4) + 'px)', opacity: 0 }],
+      { duration: 150, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' })
+      .finished.then(function (out) {
+        if (mine !== turnCount) { return; }   // a newer turn took over
+        show();
+        out.cancel();
+        box.animate([{ transform: 'translateX(' + (dir * w * 0.3) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+          { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      }, function () {});
   }
 
   document.addEventListener('touchstart', down, { passive: true });

@@ -22,6 +22,8 @@ Page: https://cart.example.test (behind the example.test sign-in).
   written with **Add note** / **Edit note**; an optional photo (the camera at the right of its lists adds or
   replaces it, the cross on its corner removes it), which lists it is on (tap one to add or remove it), rename,
   delete. Closed, a tiny mark after the name says there is a note or a photo.
+- **Swiping** sideways anywhere but on an item turns to the next or previous list, in tab order; the page follows the
+  finger and slides, as it does when a tab is tapped.
 - **Holding** an item still to buy picks it up; drag it to put it in order, as in Milestones.
 - **Swiping** any item to the left uncovers a round delete button, as on the iPhone; a long swipe, past
   about half the card, deletes it straight away. A tap anywhere else slides it shut again.
