@@ -17,12 +17,18 @@ import com.jayway.jsonpath.JsonPath;
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
+import java.util.ArrayList;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.context.ApplicationContext;
+import org.springframework.core.annotation.AnnotationAwareOrderComparator;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import work.osmosis.cart.domain.CategoryRepository;
@@ -35,11 +41,36 @@ import work.osmosis.cart.domain.ItemRepository;
         "cart.photos-dir=build/test-photos"
 })
 @AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class ApiTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ApplicationContext context;
+
+    /**
+     * Every test starts on a brand-new database, exactly as the app finds one on its first start:
+     * every table emptied, then the same start-up steps run again (the starter list and the like).
+     * This used to restart the whole app after each test instead, which cost ~1.5 s a test.
+     */
+    @BeforeEach
+    void freshDatabase() throws Exception {
+        jdbc.execute("SET REFERENTIAL_INTEGRITY FALSE");
+        for (String table : jdbc.queryForList("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"
+                + " WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_TYPE = 'BASE TABLE'", String.class)) {
+            jdbc.execute("TRUNCATE TABLE \"" + table + "\" RESTART IDENTITY");
+        }
+        jdbc.execute("SET REFERENTIAL_INTEGRITY TRUE");
+        var startup = new ArrayList<>(context.getBeansOfType(ApplicationRunner.class).values());
+        AnnotationAwareOrderComparator.sort(startup);
+        for (ApplicationRunner step : startup) {
+            step.run(new DefaultApplicationArguments());
+        }
+    }
 
     @Autowired
     StarterList starterList;

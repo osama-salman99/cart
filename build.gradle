@@ -41,6 +41,7 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    jvmArgs '-XX:TieredStopAtLevel=1'
 }
 
 // Bake the build version into the page's badge and into the /version resource (from
