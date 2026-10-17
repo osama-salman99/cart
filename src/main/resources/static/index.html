@@ -332,7 +332,14 @@
     d.appendChild(head);
 
     var tools = el('div', 'tools');
-    tools.appendChild(button('btn', 'Rename', null, function () { renaming = i.id; render(); }));
+    tools.appendChild(button('btn', 'Rename', null, function () {
+      renaming = i.id;
+      render();
+      // Focused here, still inside the tap: a phone only opens its keyboard for a field focused
+      // by the tap itself, not by a timer afterwards.
+      var field = document.querySelector('.card .title.edit');
+      if (field) { field.focus(); field.select(); }
+    }));
     tools.appendChild(button('btn danger', 'Delete', null, function () {
       if (confirm('Delete "' + i.title + '"' + (i.checkedAt ? '? It will no longer be suggested.' : '?'))) {
         delete open[i.id];
@@ -363,7 +370,6 @@
     });
     input.addEventListener('blur', function () { finish(true); });
     input.addEventListener('click', function (e) { e.stopPropagation(); });
-    setTimeout(function () { input.focus(); input.select(); }, 0);
     return input;
   }
 
