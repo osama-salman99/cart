@@ -40,7 +40,8 @@
   </div>
 </div>
 
-<!-- The add field floats at the bottom, under the thumb. "All" has no list to add to, so there it hides. -->
+<!-- The add field floats at the bottom on a phone, under the thumb; with a mouse it sits in the top bar,
+     under the tabs. "All" has no list to add to, so there it hides. -->
 <div class="dock" id="dock">
   <div class="addbox">
       <form class="add" id="add" autocomplete="off">
@@ -993,9 +994,11 @@
   $('add-title').addEventListener('blur', function () { setTimeout(hideSuggestions, 0); });
   $('add-title').addEventListener('keydown', function (e) {
     if ($('suggest').hidden) { return; }
-    // The menu opens upwards with the best match nearest the field, so Up walks away from it.
-    if (e.key === 'ArrowUp') { e.preventDefault(); highlight((picked + 1) % picks.length); }
-    if (e.key === 'ArrowDown') { e.preventDefault(); highlight(picked <= 0 ? picks.length - 1 : picked - 1); }
+    // The best match sits nearest the field, so the arrow pointing away from the field walks down the
+    // menu: Up when it opens upwards from the bottom, Down when it drops from the top bar.
+    var away = desk.matches ? 'ArrowDown' : 'ArrowUp', back = desk.matches ? 'ArrowUp' : 'ArrowDown';
+    if (e.key === away) { e.preventDefault(); highlight((picked + 1) % picks.length); }
+    if (e.key === back) { e.preventDefault(); highlight(picked <= 0 ? picks.length - 1 : picked - 1); }
     if (e.key === 'Escape') { hideSuggestions(); }
   });
 
@@ -1006,6 +1009,17 @@
     if (!title || !target()) { return; }
     add(title, target().id);
   });
+
+  // With a mouse and keyboard the add field belongs at the top, in the pinned bar under the tabs; on a
+  // phone it stays at the bottom, under the thumb. Moved, not copied, so its handlers and focus come along.
+  var desk = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var placeDock = function () {
+    var dock = $('dock');
+    if (desk.matches) { $('topbar').insertBefore(dock, $('problem')); }
+    else { document.body.insertBefore(dock, $('photofile')); }
+  };
+  placeDock();
+  if (desk.addEventListener) { desk.addEventListener('change', placeDock); }
 
   // With the keyboard open a phone shrinks only what is visible, not the page, so a bar fixed to
   // the bottom would sit behind the keys: lift it by however much the keyboard covers.

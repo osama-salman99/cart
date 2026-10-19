@@ -489,6 +489,26 @@ a { color: var(--gold-ink); }
     outline: none;
 }
 
+/* With a mouse the add field sits in the top bar under the tabs (moved there by the page), so it
+   drops its own glass and its suggestions open downwards, best match again nearest the field. */
+.bar .dock {
+    position: static;
+    padding: 12px 0 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+.bar .suggest { bottom: auto; top: calc(100% + 6px); flex-direction: column; max-height: min(60vh, 420px); }
+.bar .suggest .hint { order: -1; }
+/* The bar's soft lower edge is a mask, and a mask hides everything outside the bar, so it lifts
+   while the menu hangs below. */
+.bar:has(.suggest:not([hidden])) { -webkit-mask-image: none; mask-image: none; }
+@media (hover: hover) and (pointer: fine) {
+    .wrap { padding-bottom: 48px; }
+}
+
 /* Suggestions while typing: the add field's own little menu, opening upwards with the best match
    nearest the field (and the thumb). */
 .addbox { position: relative; }
