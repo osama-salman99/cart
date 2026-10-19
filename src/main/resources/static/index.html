@@ -23,7 +23,7 @@
 <body>
 <div class="field" id="field"></div>
 <div class="wrap">
-  <!-- Pinned to the top, as in Orders: the name and the lists never scroll away. -->
+  <!-- Fixed above the page: the name and the lists never scroll away; only #pages scrolls. -->
   <header class="bar" id="topbar">
     <div class="barline">
       <h1><svg class="logo" viewBox="10 15 79 74" aria-hidden="true"><path d="M15 20H25.5L35.5 65H75" fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path d="M31 30H84L78.5 50.5H35.5Z" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><circle cx="40" cy="80" r="7.5"/><circle cx="70" cy="80" r="7.5"/></svg>Cart</h1>
@@ -627,7 +627,7 @@
       box: box, card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c), across: across,
       rects: cards.map(function (x) {
         var r = x.getBoundingClientRect();
-        return across ? { top: r.left + box.scrollLeft, height: r.width } : { top: r.top + window.scrollY, height: r.height };
+        return across ? { top: r.left + box.scrollLeft, height: r.width } : { top: r.top + $('pages').scrollTop, height: r.height };
       }),
       startY: startY + scrolled(across, box), y: startY, gap: gap, frame: 0
     };
@@ -638,7 +638,7 @@
     drag.frame = requestAnimationFrame(edgeScroll);
   }
 
-  function scrolled(across, box) { return across ? box.scrollLeft : window.scrollY; }
+  function scrolled(across, box) { return across ? box.scrollLeft : $('pages').scrollTop; }
 
   function carry(clientY) {
     var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1], axis = d.across ? 'translateX(' : 'translateY(';
@@ -665,7 +665,7 @@
     var top = drag.across ? edge : $('topbar').getBoundingClientRect().bottom + edge;
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     if (drag.y > h - edge) { speed = Math.ceil((drag.y - (h - edge)) / 5); }
-    if (speed) { if (drag.across) { drag.box.scrollLeft += speed; } else { window.scrollBy(0, speed); } }
+    if (speed) { if (drag.across) { drag.box.scrollLeft += speed; } else { $('pages').scrollTop += speed; } }
     carry(drag.y);
     drag.frame = requestAnimationFrame(edgeScroll);
   }
@@ -796,7 +796,7 @@
       turning = true;
       render();
       turning = false;
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      $('pages').scrollTop = 0;
     }
     if (still.matches) { show(); return; }
     var w = window.innerWidth;
