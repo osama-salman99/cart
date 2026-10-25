@@ -1,27 +1,27 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
    The same room as example.test, the sign-in page and the other services: Manrope,
    a field of drifting light, and glass floating on it. The light is this service's
-   own: Cart's lime, with mint, sunflower and a pale lime beside it so the field reads
+   own: Cart's bright blue, with sea green, a deeper blue and a pale blue beside it so the field reads
    as light rather than a flat wash. It follows the phone: night when the system is
-   dark, a pale green morning when it is light, with the same glass and the same light. */
+   dark, a pale blue morning when it is light, with the same glass and the same light. */
 :root {
     color-scheme: light dark;
-    --night: #0F120C;
-    --text: #EEF3E6;
-    --soft: #A0AA92;
-    --gold: #A8E02A;   /* Cart's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
-    --amber: #3FD08A;  /* mint */
-    --sun: #DDF59A;    /* pale lime */
-    --flame: #F2D33A;  /* sunflower */
+    --night: #0B1214;
+    --text: #E6F4F6;
+    --soft: #93A9AD;
+    --gold: #00ADE6;   /* Cart's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --amber: #2ED1A0;  /* sea green */
+    --sun: #B5ECFF;    /* pale blue */
+    --flame: #4F7BF5;  /* deeper blue */
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     --glass: rgba(255, 255, 255, .045);
     --glass-edge: rgba(255, 255, 255, .10);
     /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
     --lift: 255, 255, 255;
     --glass-hi: rgba(255, 255, 255, .065);
-    --glass-touch: rgba(22, 28, 18, .42);
-    --menu: rgba(24, 30, 20, .94);
-    --menu-solid: rgb(24, 30, 20);
+    --glass-touch: rgba(16, 26, 30, .42);
+    --menu: rgba(18, 28, 32, .94);
+    --menu-solid: rgb(18, 28, 32);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
     --gold-ink: var(--gold);   /* the colour as text: links, the date icon */
@@ -29,20 +29,20 @@
 }
 @media (prefers-color-scheme: light) {
     :root {
-        --night: #F3F6EC;
-        --text: #1A2112;
-        --soft: #5D6851;
+        --night: #EEF6F7;
+        --text: #10202A;
+        --soft: #52666C;
         --glass: rgba(255, 255, 255, .58);
-        --glass-edge: rgba(40, 70, 20, .10);
-        --lift: 35, 55, 20;
+        --glass-edge: rgba(15, 70, 85, .10);
+        --lift: 15, 50, 60;
         --glass-hi: rgba(255, 255, 255, .78);
         --glass-touch: rgba(255, 255, 255, .66);
         --menu: rgba(255, 255, 255, .94);
         --menu-solid: #FFFFFF;
-        --shadow: rgba(40, 70, 20, .18);
+        --shadow: rgba(15, 70, 85, .18);
         --field-opacity: .34;
-        --gold-ink: #4C7A06;
-        --sun-ink: #5E7A12;
+        --gold-ink: #00739C;
+        --sun-ink: #1A6F8C;
     }
 }
 
@@ -441,7 +441,7 @@ a { color: var(--gold-ink); }
 /* ── Cart ── */
 
 /* Each list has a colour of its own: its tab, its cards' glow and its ticks. */
-.c-sky    { --c: #4FB6F5; --c-ink: #4FB6F5; }
+.c-lime   { --c: #A8E02A; --c-ink: #A8E02A; }
 .c-rose   { --c: #FF6FA8; --c-ink: #FF6FA8; }
 .c-amber  { --c: #FFB43A; --c-ink: #FFB43A; }
 .c-violet { --c: #A07CFF; --c-ink: #A07CFF; }
@@ -450,7 +450,7 @@ a { color: var(--gold-ink); }
 .c-tan     { --c: #B5835A; --c-ink: #C99A6B; }
 .c-slate   { --c: #A3A3A3; --c-ink: #A3A3A3; }
 @media (prefers-color-scheme: light) {
-    .c-sky    { --c-ink: #1A6FA8; }
+    .c-lime   { --c-ink: #4C7A06; }
     .c-rose   { --c-ink: #B8306A; }
     .c-amber  { --c-ink: #9A5F00; }
     .c-violet { --c-ink: #5B3BC4; }

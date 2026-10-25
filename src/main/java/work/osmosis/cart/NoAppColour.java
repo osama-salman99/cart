@@ -9,7 +9,8 @@ import work.osmosis.cart.domain.Category;
 import work.osmosis.cart.domain.CategoryRepository;
 import work.osmosis.cart.web.ApiController;
 
-/** Lists were once allowed Cart's own lime; any that still have it, or a colour dropped later (orange, indigo, magenta), get a free one. */
+/** Lists with a colour no longer offered get a free one: sky, too close to Cart's own bright blue,
+ *  and the dropped orange, indigo and magenta. */
 @Component
 public class NoAppColour implements ApplicationRunner {
 

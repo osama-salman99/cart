@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Cart</title>
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F3F6EC" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F120C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EEF6F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1214" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cart">
@@ -239,7 +239,7 @@
   // ── Items ──
   // inList: the list it is drawn under (it takes that list's colour); none for Bought.
   function card(i, bought, inList) {
-    var list = inList || current() || listsOf(i)[0] || { colour: 'sky', name: '' };
+    var list = inList || current() || listsOf(i)[0] || { colour: 'lime', name: '' };
     var c = el('article', 'card c-' + list.colour + (open[i.id] ? ' open' : '') + (bought ? ' bought' : ''));
     c.dataset.id = i.id;
     // An item on two lists is drawn twice in "All"; the key tells the two cards apart.
@@ -514,7 +514,7 @@
   }
 
   // The shown list's own settings: its name, its colour, and removing it.
-  var COLOURS = ['sky', 'rose', 'amber', 'violet', 'teal', 'red', 'tan', 'slate'];
+  var COLOURS = ['lime', 'rose', 'amber', 'violet', 'teal', 'red', 'tan', 'slate'];
   function renderListTools(l) {
     var box = $('listtools');
     box.replaceChildren();
@@ -932,7 +932,7 @@
     if (!picks.length) { hideSuggestions(); return; }
     if (s.hint) { box.appendChild(el('div', 'hint', s.hint)); }
     picks.forEach(function (i, n) {
-      var list = listsOf(i)[0] || { colour: 'sky', name: '' };
+      var list = listsOf(i)[0] || { colour: 'lime', name: '' };
       var b = el('button', 'pick c-' + list.colour);
       b.type = 'button';
       b.setAttribute('role', 'option');
