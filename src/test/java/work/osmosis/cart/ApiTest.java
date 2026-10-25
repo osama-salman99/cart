@@ -202,6 +202,23 @@ class ApiTest {
     }
 
     @Test
+    void theListColoursAreWrittenDownOnlyInListColour() throws Exception {
+        String css = mvc.perform(get("/palette.css").cookie(SIGNED_IN)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        for (var c : work.osmosis.cart.domain.ListColour.values()) {
+            org.junit.jupiter.api.Assertions.assertTrue(css.contains(".c-" + c.key() + " { --c: " + c.colour), c.key());
+            org.junit.jupiter.api.Assertions.assertTrue(css.contains(c.lightInk), c.key());
+        }
+        mvc.perform(get("/api/cart").cookie(SIGNED_IN))
+                .andExpect(jsonPath("$.palette").value(org.hamcrest.Matchers.contains(
+                        work.osmosis.cart.domain.ListColour.KEYS.toArray())));
+        String pageCss = new String(getClass().getResourceAsStream("/static/app.css").readAllBytes());
+        String page = new String(getClass().getResourceAsStream("/static/index.html").readAllBytes());
+        org.junit.jupiter.api.Assertions.assertFalse(pageCss.matches("(?s).*\\.c-[a-z]+\\s*\\{\\s*--c.*"), "app.css keeps its own copy");
+        org.junit.jupiter.api.Assertions.assertFalse(page.contains("'rose'"), "the page keeps its own copy");
+    }
+
+    @Test
     void listsCanBeAddedAndDeletedButNotTheLastOne() throws Exception {
         String s = mvc.perform(json(post("/api/categories"), "{\"name\":\"Clothes\"}"))
                 .andExpect(status().isOk())

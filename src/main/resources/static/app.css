@@ -440,25 +440,7 @@ a { color: var(--gold-ink); }
 
 /* ── Cart ── */
 
-/* Each list has a colour of its own: its tab, its cards' glow and its ticks. */
-.c-lime   { --c: #A8E02A; --c-ink: #A8E02A; }
-.c-rose   { --c: #FF6FA8; --c-ink: #FF6FA8; }
-.c-amber  { --c: #FFB43A; --c-ink: #FFB43A; }
-.c-violet { --c: #A07CFF; --c-ink: #A07CFF; }
-.c-teal   { --c: #2ED1B8; --c-ink: #2ED1B8; }
-.c-red     { --c: #FF5C5C; --c-ink: #FF5C5C; }
-.c-tan     { --c: #B5835A; --c-ink: #C99A6B; }
-.c-slate   { --c: #A3A3A3; --c-ink: #A3A3A3; }
-@media (prefers-color-scheme: light) {
-    .c-lime   { --c-ink: #4C7A06; }
-    .c-rose   { --c-ink: #B8306A; }
-    .c-amber  { --c-ink: #9A5F00; }
-    .c-violet { --c-ink: #5B3BC4; }
-    .c-teal   { --c-ink: #0E7D6C; }
-    .c-red     { --c-ink: #B42323; }
-    .c-tan     { --c-ink: #7F5530; }
-    .c-slate   { --c-ink: #555555; }
-}
+/* Each list's colour (.c-lime and the rest) comes from /palette.css, drawn from ListColour.java. */
 .card .tick { border-color: color-mix(in srgb, var(--c) 60%, rgba(var(--lift), .3)); }
 .card .tick.on { background: var(--c); border-color: var(--c); }
 

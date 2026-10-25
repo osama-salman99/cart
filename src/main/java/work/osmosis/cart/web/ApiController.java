@@ -24,6 +24,7 @@ import work.osmosis.cart.domain.Category;
 import work.osmosis.cart.domain.CategoryRepository;
 import work.osmosis.cart.domain.Item;
 import work.osmosis.cart.domain.ItemRepository;
+import work.osmosis.cart.domain.ListColour;
 
 /**
  * What the page reads and changes. Every change answers with everything, so the page simply
@@ -35,9 +36,8 @@ public class ApiController {
 
     static final int MAX_TITLE = 200, MAX_NOTE = 500, MAX_NAME = 60;
 
-    /** The colours a list can take, in the order new lists get them; the page knows how to draw each.
-     *  Nothing close to Cart's own blue is one of them, so no list looks like the app itself. */
-    public static final List<String> PALETTE = List.of("lime", "rose", "amber", "violet", "teal", "red", "tan", "slate");
+    /** The colours a list can take, in the order new lists get them (see {@link ListColour}). */
+    public static final List<String> PALETTE = ListColour.KEYS;
     static final Set<String> COLOURS = Set.copyOf(PALETTE);
 
     /** Unticked this soon after being ticked, a tick was a slip: it does not count as bought. */
@@ -58,6 +58,7 @@ public class ApiController {
     public Map<String, Object> list() {
         items.flush();
         Map<String, Object> out = new LinkedHashMap<>();
+        out.put("palette", PALETTE);
         out.put("categories", categories.findAllByOrderByPositionAscIdAsc().stream().map(ApiController::view).toList());
         out.put("items", items.findAll().stream()
                 .sorted(Comparator.comparingInt(Item::getPosition).thenComparing(Item::getId))

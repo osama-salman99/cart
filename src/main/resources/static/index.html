@@ -19,6 +19,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/palette.css">
 </head>
 <body>
 <div class="field" id="field"></div>
@@ -64,7 +65,7 @@
   'use strict';
 
   var csrf = null;
-  var lists = [];
+  var lists = [], palette = [];
   var items = [];
   // Which list is shown ("all" or a list's id), which cards are opened up, which name is being
   // renamed, whose note is being written: all kept across redraws. Every visit starts on All.
@@ -118,6 +119,7 @@
 
   function take(data) {
     lists = data.categories;
+    palette = data.palette;
     items = data.items;
     if (tab !== 'all' && !listById(tab)) { tab = lists.length ? String(lists[0].id) : 'all'; }
   }
@@ -514,14 +516,13 @@
   }
 
   // The shown list's own settings: its name, its colour, and removing it.
-  var COLOURS = ['lime', 'rose', 'amber', 'violet', 'teal', 'red', 'tan', 'slate'];
   function renderListTools(l) {
     var box = $('listtools');
     box.replaceChildren();
     if (!l) { return; }
     box.appendChild(head('This list', l));
     var sw = el('div', 'swatches');
-    COLOURS.forEach(function (c) {
+    palette.forEach(function (c) {
       var s = button('swatch c-' + c + (l.colour === c ? ' on' : ''), '', c, function () {
         if (l.colour !== c) { send('PATCH', '/api/categories/' + l.id, { colour: c }); }
       });
