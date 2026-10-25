@@ -131,7 +131,11 @@ h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035e
 /* Cart's logo sits before the name at the height of its capitals: just the cart, no tile, in Cart's
    colour as text so it follows the phone's light or dark setting. */
 h1 { display: flex; align-items: center; gap: .3em; }
-h1 .logo { height: .8em; width: auto; aspect-ratio: 79 / 74; flex: none; fill: currentColor; color: var(--gold-ink); }
+/* The logo's shape is the app's own favicon, used as a stencil, so a redrawn favicon
+   redraws the header too; the colour stays the page's gold. The favicon leaves 1/8 of
+   its box as margin, hence the slightly larger box. */
+h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8em * -4 / 56); flex: none;
+  background: var(--gold-ink); -webkit-mask: url(/favicon.svg) center / contain no-repeat; mask: url(/favicon.svg) center / contain no-repeat; }
 
 /* ── The bar ── the name and the lists. It sits above the page rather than over it: only the
    lists below scroll, so the bar never scrolls away however long the list grows. */
