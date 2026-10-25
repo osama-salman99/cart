@@ -9,7 +9,8 @@
     --night: #0B1214;
     --text: #E6F4F6;
     --soft: #93A9AD;
-    --gold: #00ADE6;   /* Cart's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold: var(--brand);   /* Cart's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
     --amber: #2ED1A0;  /* sea green */
     --sun: #B5ECFF;    /* pale blue */
     --flame: #4F7BF5;  /* deeper blue */
@@ -24,7 +25,6 @@
     --menu-solid: rgb(18, 28, 32);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
-    --gold-ink: var(--gold);   /* the colour as text: links, the date icon */
     --sun-ink: var(--sun);
 }
 @media (prefers-color-scheme: light) {
@@ -41,7 +41,6 @@
         --menu-solid: #FFFFFF;
         --shadow: rgba(15, 70, 85, .18);
         --field-opacity: .34;
-        --gold-ink: #00739C;
         --sun-ink: #1A6F8C;
     }
 }

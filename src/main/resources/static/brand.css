@@ -1,0 +1,4 @@
+/* cart's colour. Written by the icon generator from colours.mjs, the one place it is
+   written down, along with the icons beside this file: change it there, never here. */
+:root { --brand: #00ADE6; --brand-ink: #00ADE6; --brand-deep: #063A55; --cart: #00ADE6; --cart-ink: #00ADE6; }
+@media (prefers-color-scheme: light) { :root { --brand-ink: #00739C; --cart-ink: #00739C; } }
