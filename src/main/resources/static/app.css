@@ -564,6 +564,7 @@ a { color: var(--gold-ink); }
 /* A section's name. */
 .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 26px 0 10px; }
 .head h2 { margin: 0; }
+.head h2 .n { margin-left: .5em; font-weight: 300; opacity: .6; }
 .head h2::before { background: var(--c, var(--gold)); box-shadow: 0 0 8px var(--c, var(--gold)); }
 
 #open .card { padding: 12px 14px; }
