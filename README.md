@@ -39,5 +39,5 @@ next to the database.
 ## Running
 
 Java 25, Spring Boot 4, auth-core and version-core as submodules. Ports 8280 (app) and 8281 (health), both on
-localhost. Data in `./data` (H2 plus photos). Build with `./gradlew clean build --parallel`; pushes to `master` are
+localhost. Data in the VPS's PostgreSQL (database `cart`; tests use in-memory H2), photos in `./data/photos`. Build with `./gradlew clean build --parallel`; pushes to `master` are
 released and deployed.

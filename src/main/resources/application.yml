@@ -2,11 +2,14 @@ spring:
   application:
     name: cart
   datasource:
-    # Relative to the systemd WorkingDirectory (/opt/cart), so the list survives a redeploy —
-    # the deployer only swaps the jar. WRITE_DELAY=0 for the reason orders-app learned the hard way:
-    # a store left mid-write by a restart can fail to open again.
-    url: jdbc:h2:retry:./data/cart-db;TRACE_LEVEL_FILE=0;DB_CLOSE_ON_EXIT=FALSE;WRITE_DELAY=0
-    driver-class-name: org.h2.Driver
+    # The VPS's PostgreSQL (moved from an H2 file in ./data on 2026-10-29), which both copies share
+    # during a deploy. The password comes from a secrets file.
+    url: jdbc:postgresql://localhost:5432/cart
+    username: cart
+    password: ${CART_DB_PASSWORD:}
+    hikari:
+      # Kept small: several apps can share one PostgreSQL server's connections.
+      maximum-pool-size: 3
   jpa:
     hibernate:
       ddl-auto: update
