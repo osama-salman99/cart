@@ -502,7 +502,7 @@
     boughtBox.replaceChildren();
     var done = boughtIn(l ? l.id : undefined);
     if (done.length) {
-      boughtBox.appendChild(head('Bought · ' + done.length, l));
+      boughtBox.appendChild(head('Bought (' + done.length + ')', l));
       var list = el('div', 'list');
       done.forEach(function (i, n) {
         var c = card(i, true);
