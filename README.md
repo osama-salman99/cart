@@ -33,8 +33,8 @@ Page: https://cart.example.test (behind the example.test sign-in).
 A brand-new database starts with the lists in `src/main/resources/starter-list.txt`. That happens once:
 emptying the lists later does not bring them back.
 
-Photos are shrunk by the page before upload (long side 1600 pixels, JPEG) and stored as files in `./data/photos`,
-next to the database.
+Photos are shrunk by the page before upload (long side 1600 pixels, JPEG) and stored as files in `./data/photos`;
+the lists themselves are in the VPS's PostgreSQL.
 
 ## Running
 
