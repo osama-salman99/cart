@@ -18,6 +18,9 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- What iOS shows while it starts the home-screen app, instead of black: this page's first frame, in the phone's theme. -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="/startup-light.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="/startup-dark.png">
 <link rel="stylesheet" href="/brand.css">
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/palette.css">
@@ -30,21 +33,29 @@
     <div class="barline">
       <h1><span class="logo" aria-hidden="true"></span>Cart</h1>
     </div>
-    <nav class="tabs" id="tabs" aria-label="Lists"></nav>
+    <nav class="tabs" id="tabs" aria-label="Lists"><!-- Faint tabs until the lists arrive. --><span class="ghost" aria-hidden="true"><i class="g" style="--w:62px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:104px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:86px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:125px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i></span></nav>
     <div id="problem" class="notice" hidden></div>
   </header>
 
   <!-- One list's page: a sideways swipe slides it out and the next list in. -->
   <div id="pages">
-    <div id="open"></div>
+    <div id="open">
+      <!-- Faint cards where the lists will appear, until the first answer; the first drawing replaces them. -->
+      <div class="ghost" aria-hidden="true">
+        <div class="head"><i class="g" style="--w:51px;--h:11px;margin:2.75px 0"></i></div>
+        <div class="list"><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:110px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:190px;--h:14px"></i></div></article></div>
+        <div class="head"><i class="g" style="--w:98px;--h:11px;margin:2.75px 0"></i></div>
+        <div class="list"><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:120px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:150px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:100px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:160px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:130px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:170px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:115px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:145px;--h:14px"></i></div></article></div>
+      </div>
+    </div>
     <div id="bought"></div>
     <div id="listtools" class="listtools"></div>
   </div>
 </div>
 
 <!-- The add field floats at the bottom on a phone, under the thumb; with a mouse it sits in the top bar,
-     under the tabs. "All" has no list to add to, so there it hides. -->
-<div class="dock" id="dock">
+     under the tabs. "All" has no list to add to, so there it hides; every visit starts on All, so it starts hidden. -->
+<div class="dock" id="dock" hidden>
   <div class="addbox">
       <form class="add" id="add" autocomplete="off">
         <input class="input" id="add-title" name="title" maxlength="200" placeholder="Add something…" aria-label="Something to buy"
@@ -131,6 +142,7 @@
     el.hidden = !text;
     el.textContent = text || '';
     $('field').classList.toggle('fail', !!text);
+    if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
   }
 
   function el(tag, cls, text) {

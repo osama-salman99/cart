@@ -735,3 +735,13 @@ a { color: var(--gold-ink); }
 .pick:active { background: rgba(var(--lift), .07); }
 .card .tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
 
+
+/* ── Faint shapes where the lists will appear, until the first answer, with a soft shine sweeping across ──
+   The same block as every other osmosis app; the shapes sit in the real tab and card classes, so nothing moves when the lists arrive. */
+.ghost { display: contents; pointer-events: none; }
+i.g { display: block; width: var(--w, 100%); height: var(--h, 14px); border-radius: 7px;
+    --g: color-mix(in srgb, currentColor 9%, transparent);
+    background: linear-gradient(100deg, var(--g) 30%, color-mix(in srgb, currentColor 17%, transparent) 50%, var(--g) 70%) var(--g);
+    background-size: 300% 100%; animation: ghost 1.6s linear infinite; }
+@keyframes ghost { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { i.g { animation: none; } }
