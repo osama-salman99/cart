@@ -1038,16 +1038,26 @@
   placeDock();
   if (desk.addEventListener) { desk.addEventListener('change', placeDock); }
 
-  // With the keyboard open a phone shrinks only what is visible, not the page, so a bar fixed to
-  // the bottom would sit behind the keys: lift it by however much the keyboard covers.
+  // With the keyboard open an iPhone slides the whole page up rather than shrinking it, which pushes the
+  // title and tabs off the top. So while it is open, the app is fitted into the part still showing.
   if (window.visualViewport) {
-    var dockOverKeys = function () {
-      var v = window.visualViewport, kb = Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop));
-      document.documentElement.style.setProperty('--kb', kb + 'px');
-      document.documentElement.classList.toggle('keys', kb > 40);
+    var tallest = 0, wide = window.innerWidth;
+    var fitAboveKeys = function () {
+      var v = window.visualViewport, root = document.documentElement;
+      if (window.innerWidth !== wide) { wide = window.innerWidth; tallest = 0; }
+      if (v.scale > 1.01) { return; } // pinching to zoom shrinks what is visible too
+      tallest = Math.max(tallest, v.height, window.innerHeight);
+      var field = document.activeElement, typing = field && /^(INPUT|TEXTAREA)$/.test(field.tagName);
+      var keys = !desk.matches && typing && tallest - v.height > 120, was = root.classList.contains('keys');
+      root.style.setProperty('--shown-top', v.pageTop + 'px');
+      root.style.setProperty('--shown-height', v.height + 'px');
+      root.classList.toggle('keys', keys);
+      // A field being edited in the list has to stay in sight in the shorter space.
+      if (keys && !was && field.closest('#pages')) { field.scrollIntoView({ block: 'center' }); }
     };
-    window.visualViewport.addEventListener('resize', dockOverKeys);
-    window.visualViewport.addEventListener('scroll', dockOverKeys);
+    window.visualViewport.addEventListener('resize', fitAboveKeys);
+    window.visualViewport.addEventListener('scroll', fitAboveKeys);
+    fitAboveKeys();
   }
 
   // Another device may have changed the lists: catch up whenever this tab comes back into view,
