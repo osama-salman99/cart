@@ -1,5 +1,6 @@
 package work.osmosis.cart.web;
 
+import eu.osmosis.auth.core.RequiresPrivilege;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -29,9 +30,11 @@ import work.osmosis.cart.domain.ListColour;
 /**
  * What the page reads and changes. Every change answers with everything, so the page simply
  * redraws from what the server now holds and two open tabs cannot drift apart for long.
+ * Changing anything needs cart:edit; reading the lists needs cart:view.
  */
 @RestController
 @Transactional
+@RequiresPrivilege("cart:edit")
 public class ApiController {
 
     static final int MAX_TITLE = 200, MAX_NOTE = 500, MAX_NAME = 60;
@@ -55,6 +58,7 @@ public class ApiController {
 
     @GetMapping("/api/cart")
     @Transactional(readOnly = true)
+    @RequiresPrivilege("cart:view")
     public Map<String, Object> list() {
         items.flush();
         Map<String, Object> out = new LinkedHashMap<>();
@@ -259,6 +263,7 @@ public class ApiController {
 
     /** The token the page needs before it may change anything, as on the fleet's other pages. */
     @GetMapping("/api/csrf")
+    @RequiresPrivilege("cart:*")
     public Map<String, String> csrf(CsrfToken token) {
         return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }

@@ -1,5 +1,6 @@
 package work.osmosis.cart.web;
 
+import eu.osmosis.auth.core.RequiresPrivilege;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,9 +21,13 @@ import org.springframework.web.server.ResponseStatusException;
 import work.osmosis.cart.domain.Item;
 import work.osmosis.cart.domain.ItemRepository;
 
-/** An item's optional photo: sent as the raw image, read back by the photo's own name. */
+/**
+ * An item's optional photo: sent as the raw image, read back by the photo's own name. Adding or
+ * removing one needs cart:edit; seeing one needs cart:view.
+ */
 @RestController
 @Transactional
+@RequiresPrivilege("cart:edit")
 public class PhotoController {
 
     static final int MAX_BYTES = 6 * 1024 * 1024;
@@ -61,6 +66,7 @@ public class PhotoController {
     /** The photo by its file name, which changes with every new photo, so it may be kept for long. */
     @GetMapping("/photos/{name:[0-9a-f-]{36}\\.(?:jpg|png|webp)}")
     @Transactional(readOnly = true)
+    @RequiresPrivilege("cart:view")
     public ResponseEntity<byte[]> read(@PathVariable String name) throws IOException {
         Path file = photos.file(name);
         if (!Files.isRegularFile(file)) {

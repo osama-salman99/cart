@@ -4,6 +4,11 @@ The lists of things to buy: Groceries, Apartment, Gifts, and any others you star
 
 Page: https://cart.example.test (behind the example.test sign-in).
 
+Who may do what: the owner everything; anyone else only what osmosis-auth gives them. Any `cart:`
+privilege opens the page; `cart:view` reads the lists and their photos, `cart:edit` makes every change.
+Someone holding no `cart:` privilege sees a "no access" page. The manifest and icons stay public. Care
+adds to the lists as the owner, so it is not affected.
+
 ## How it works
 
 - **Lists** are the tabs under the name, each with its own colour and a count of what is still to buy. **All** shows
