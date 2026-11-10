@@ -1025,6 +1025,17 @@
     var title = $('add-title').value.trim();
     if (!title || !target()) { return; }
     add(title, target().id);
+    $('add-title').focus();
+  });
+
+  // The + puts the cursor in the field, opening a phone's keyboard, while there is nothing to add yet.
+  // Pressing it never takes the cursor away, so the keyboard stays up for the next one.
+  var plus = $('add').querySelector('button[type="submit"]');
+  plus.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  plus.addEventListener('click', function (e) {
+    if ($('add-title').value.trim() || picked >= 0) { return; }
+    e.preventDefault();
+    $('add-title').focus();
   });
 
   // With a mouse and keyboard the add field belongs at the top, in the pinned bar under the tabs; on a
