@@ -43,4 +43,4 @@ osmosis:
   auth:
     # The privilege prefix: cart:view reads the lists, cart:edit changes them (the owner holds both).
     service: cart
-    public-paths: /favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-light.png,/startup-dark.png
+    public-paths: /favicon.svg,/manifest.json,/icon-192.png,/icon-512.png,/icon-maskable-512.png,/startup-dark.png

@@ -59,7 +59,7 @@ class AccessTest {
     MockMvc mvc;
 
     static final String[] PUBLIC_FILES = {"/favicon.svg", "/favicon.png", "/apple-touch-icon.png", "/manifest.json",
-            "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/startup-light.png", "/startup-dark.png",
+            "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/startup-dark.png",
             "/app.css", "/brand.css", "/version"};
 
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
