@@ -148,8 +148,9 @@ h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8
    the bar starts 1.75rem lower and the blur only covers plain background (as Transport does).
    Portrait only: landscape has no status bar to clear. */
 @media (display-mode: standalone) and (orientation: portrait) {
-    .bar { padding-top: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top) + 1.75rem); }
+    .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 }
+html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .btn.quiet { background: none; border-color: transparent; color: var(--soft); }
 
