@@ -301,6 +301,7 @@
     items.forEach(function (m) { if (m.id === id) { before = m.checkedAt; m.checkedAt = at; } });
     var n = (ticking[id] ? ticking[id].n : 0) + 1;
     ticking[id] = { at: at, n: n };
+    if (bought) { stayAwake(); }
     render();
     send('PATCH', '/api/items/' + id, { checked: bought }).then(function (ok) {
       if (!ticking[id] || ticking[id].n !== n) { return; }
@@ -310,6 +311,31 @@
         render();
       }
     });
+  }
+
+  // While ticking things off in a shop the screen stays on, until three minutes after the last tick,
+  // so the phone doesn't lock between aisles. (Home-screen apps on iOS allow this since 18.4.)
+  var awake = null, asking = false, awakeUntil = 0, awakeTimer = null;
+  function stayAwake() {
+    awakeUntil = Date.now() + 180000;
+    clearTimeout(awakeTimer);
+    awakeTimer = setTimeout(sleepAgain, 180000);
+    keepScreenOn();
+  }
+  function keepScreenOn() {
+    if (awake || asking || !navigator.wakeLock || document.visibilityState !== 'visible') { return; }
+    asking = true;
+    navigator.wakeLock.request('screen').then(function (lock) {
+      asking = false;
+      if (Date.now() >= awakeUntil) { lock.release(); return; }
+      awake = lock;
+      lock.addEventListener('release', function () { if (awake === lock) { awake = null; } });
+    }).catch(function () { asking = false; });
+  }
+  function sleepAgain() {
+    clearTimeout(awakeTimer);
+    awakeUntil = 0;
+    if (awake) { awake.release(); awake = null; }
   }
 
   function card(i, bought, inList) {
@@ -1164,6 +1190,8 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') { flushDelete(); }
     if (document.visibilityState !== 'visible' || drag) { return; }
+    // The phone drops the screen lock when the app goes away; take it back if still shopping.
+    if (Date.now() < awakeUntil) { keepScreenOn(); }
     var active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) { return; }
     load();
