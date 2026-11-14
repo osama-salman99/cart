@@ -530,7 +530,9 @@
       box.dataset.list = g.id;
       mine.forEach(function (i) { box.appendChild(card(i, false, g)); });
       if (!mine.length) {
-        box.appendChild(el('div', 'empty', boughtIn(g.id).length ? 'All bought. Add the next thing above, or tap one below to buy it again.' : 'Nothing yet. Add the first thing above.'));
+        // The add field sits in the top bar on a computer but at the bottom of a phone's screen.
+        var where = desk && desk.matches ? 'above' : 'at the bottom';
+        box.appendChild(el('div', 'empty', boughtIn(g.id).length ? 'All bought. Add the next thing ' + where + ', or tap one below to buy it again.' : 'Nothing yet. Add the first thing ' + where + '.'));
       }
       openBox.appendChild(box);
     });
