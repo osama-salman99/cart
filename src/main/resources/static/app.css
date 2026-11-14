@@ -280,7 +280,7 @@ h2::before {
     z-index: 30;
     left: calc(16px + env(safe-area-inset-left));
     right: calc(16px + env(safe-area-inset-right));
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    bottom: calc(93px + env(safe-area-inset-bottom));
     max-width: 440px;
     margin: 0 auto;
     display: flex;
@@ -294,6 +294,8 @@ h2::before {
     animation: toast-in 220ms cubic-bezier(.2, .8, .2, 1);
 }
 .toast[hidden] { display: none; }
+/* On a list the dock holds the add field under the tabs too, so the strip sits higher. */
+body > .dock:not(.bare) ~ .toast { bottom: calc(139px + env(safe-area-inset-bottom)); }
 .toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .toast .undo { flex: none; min-height: 44px; font-weight: 800; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
@@ -392,12 +394,23 @@ h2::before {
     bottom: calc(100% - var(--shown-top, 0px) - var(--shown-height, 100vh));
     padding-bottom: 10px;
 }
-.keys #pages { padding-bottom: 90px; }
+.keys #pages { padding-bottom: 140px; }
 /* A list's colour and name aren't what you came for while typing; nor is the add field while editing an item. */
 .keys .listtools { display: none; }
 .keys:has(#pages :focus) > body > .dock { display: none; }
 .keys .suggest { max-height: calc(var(--shown-height, 100vh) - 150px); }
 .dock[hidden] { display: none; }
+/* On a phone the lists sit in the dock above the add field, where the thumb is; on All only the lists show.
+   The row runs edge to edge and scrolls sideways; 6px around it keeps the tabs' finger-sized hit areas whole. */
+.dock.bare .addbox { display: none; }
+body > .dock { padding-top: 10px; }
+body > .dock .tabs {
+    margin: 0 calc(-16px - env(safe-area-inset-right)) 2px calc(-16px - env(safe-area-inset-left));
+    padding: 6px calc(16px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left));
+}
+@media not all and (hover: hover) and (pointer: fine) {
+    #pages { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
+}
 .dock .addbox { max-width: 728px; margin: 0 auto; }
 /* Add is a round button with a plus, as tall as the field beside it, as in Milestones. */
 .btn.round { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
