@@ -144,7 +144,7 @@ h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8
     flex: none;
     position: relative;
     z-index: 20;
-    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) 0 6px;
+    padding: calc(clamp(14px, 4vw, 32px) + env(safe-area-inset-top)) 0 2px;
 }
 /* As an iPhone home-screen app, iOS 27 lays its own frosted blur over the top ~98pt of the screen,
    whatever the page draws there, and it blurred the name. Nothing on the page turns it off, so there
@@ -472,8 +472,10 @@ a { color: var(--gold-ink); }
 .tabs {
     display: flex;
     gap: 6px;
-    margin: 12px calc(-1 * (50vw - 50%)) 0;
-    padding: 2px calc(50vw - 50%);
+    /* 4px more room above and below than the tabs show, so their finger-sized hit areas aren't cut off;
+       the margin above and the bar's padding below give it back, so nothing on screen moves. */
+    margin: 8px calc(-1 * (50vw - 50%)) 0;
+    padding: 6px calc(50vw - 50%);
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -524,7 +526,7 @@ a { color: var(--gold-ink); }
    drops its own glass and its suggestions open downwards, best match again nearest the field. */
 .bar .dock {
     position: static;
-    padding: 12px 0 0;
+    padding: 8px 0 0;
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -566,7 +568,7 @@ a { color: var(--gold-ink); }
     width: 100%;
     text-align: left;
     font: inherit;
-    padding: 9px 10px;
+    padding: 10px;
     border: 0;
     border-radius: 9px;
     background: none;
@@ -594,7 +596,7 @@ a { color: var(--gold-ink); }
 .times { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
 
 /* Bought: below what is still to buy, newest first, fading out the further down. */
-.card.bought { padding: 9px 14px; opacity: calc(.6 * var(--fade, 1)); transition: opacity 300ms ease, border-color 220ms ease, background 220ms ease; }
+.card.bought { padding: 11px 14px; opacity: calc(.6 * var(--fade, 1)); transition: opacity 300ms ease, border-color 220ms ease, background 220ms ease; }
 .card.bought.open { opacity: .9; }
 .card.bought::before { opacity: .08; }
 .card.bought .title { font-weight: 500; font-size: 15px; color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
@@ -640,7 +642,7 @@ a { color: var(--gold-ink); }
     object-fit: cover;
 }
 .fileinput { display: none; }
-.moveto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+.moveto { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; min-width: 0; }
 /* The lists on the left, the camera on the right of the same line. */
 .listhead { display: flex; align-items: flex-start; gap: 10px; }
 .listhead .iconbtn { margin-left: auto; flex: none; }
@@ -678,7 +680,7 @@ a { color: var(--gold-ink); }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.moveto .tab { padding: 4px 10px; font-size: 13px; }
+.moveto .tab { min-height: 36px; padding: 0 12px; font-size: 13px; }
 
 /* A photo looked at full size: over everything, a tap anywhere closes it. */
 .viewer {
@@ -694,11 +696,11 @@ a { color: var(--gold-ink); }
 .viewer img { max-width: 100%; max-height: 100%; border-radius: 12px; }
 
 /* The list's own settings, at the very end of the page. */
-.listtools { margin-top: 40px; display: grid; gap: 10px; }
-.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.listtools { margin-top: 40px; display: grid; gap: 12px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 12px; }
 .swatch {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: 2px solid transparent;
     background: var(--c);
@@ -706,6 +708,19 @@ a { color: var(--gold-ink); }
     padding: 0;
 }
 .swatch.on { border-color: var(--text); box-shadow: 0 0 10px var(--c); }
+
+/* Finger-sized: every small control takes taps across at least 44pt (Apple's minimum) through an invisible
+   layer around it, so the ticks, tabs and buttons keep their look. Neighbours are spaced so these layers
+   meet without overlapping. */
+.tick, .tab, .tools .btn, .iconbtn, .unphoto, .swatch { position: relative; }
+.tick::before, .tab::before, .tools .btn::before, .iconbtn::before, .unphoto::before, .swatch::before {
+    content: '';
+    position: absolute;
+    top: min(0px, calc((100% - 44px) / 2));
+    bottom: min(0px, calc((100% - 44px) / 2));
+    left: min(0px, calc((100% - 44px) / 2));
+    right: min(0px, calc((100% - 44px) / 2));
+}
 
 /* Touch: backdrop blur over an animating field is the one expensive thing here;
    a phone gets tinted glass instead, as on the launcher. */
