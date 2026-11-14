@@ -274,6 +274,32 @@ h2::before {
     color: var(--text);
 }
 
+/* ── after a delete: a solid strip above the add field, with Undo on its right ── */
+.toast {
+    position: absolute;
+    z-index: 30;
+    left: calc(16px + env(safe-area-inset-left));
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-width: 440px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 16px;
+    border-radius: 14px;
+    background: var(--menu-solid);
+    border: 1px solid rgba(var(--lift), .12);
+    box-shadow: 0 14px 40px var(--shadow);
+    animation: toast-in 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.toast[hidden] { display: none; }
+.toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.toast .undo { flex: none; min-height: 44px; font-weight: 800; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.keys .toast { display: none; }
+
 /* ── cards: the fleet's glass tile, lit from below by the label's own colour ── */
 .list { display: grid; gap: 10px; position: relative; }
 /* Swiping an item left uncovers a round delete button behind it, as on the iPhone. */

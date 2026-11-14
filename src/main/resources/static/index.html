@@ -97,6 +97,9 @@
 
 <input type="file" accept="image/*" class="fileinput" id="photofile">
 
+<!-- After a delete: what went, and a way to have it back for a few seconds. -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="what" id="toast-what"></span><button class="btn undo" id="undo" type="button">Undo</button></div>
+
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
 <script src="https://example.test/osmosis-badge.js"></script>
 <script src="https://example.test/osmosis-fit.js" defer></script>
@@ -119,6 +122,9 @@
   // Ticks sent but not yet answered: id -> { at: the checkedAt shown, n: which tap }. A reply to an
   // earlier change must not undo a tick the server hasn't heard about yet.
   var ticking = {};
+  // An item just deleted, kept here for a few seconds so Undo can bring it back; the server only
+  // hears about it when the time is up, another delete comes, or the app goes to the background.
+  var gone = null;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -138,7 +144,8 @@
       var payload;
       if (contentType) { headers['Content-Type'] = contentType; payload = body; }
       else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
-      return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: payload });
+      // keepalive: a delete sent as the app is closed still reaches the server.
+      return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: payload, keepalive: method === 'DELETE' });
     }).then(function (r) {
       if (r.status === 403 && !retry) { return send(method, path, body, true, contentType); }
       if (!r.ok) {
@@ -167,6 +174,7 @@
     palette = data.palette;
     items = data.items;
     items.forEach(function (i) { if (ticking[i.id]) { i.checkedAt = ticking[i.id].at; } });
+    if (gone) { items = items.filter(function (i) { return i.id !== gone.item.id; }); }
     if (tab !== 'all' && !listById(tab)) { tab = lists.length ? String(lists[0].id) : 'all'; }
   }
 
@@ -427,10 +435,7 @@
       if (field) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
     }));
     tools.appendChild(button('btn danger', 'Delete', null, function () {
-      if (confirm('Delete "' + i.title + '"' + (i.checkedAt ? '? It will no longer be suggested.' : '?'))) {
-        delete open[i.id];
-        send('DELETE', '/api/items/' + i.id);
-      }
+      deleteLater(i.id);
     }));
     d.appendChild(tools);
     return d;
@@ -956,13 +961,41 @@
     c.style.opacity = '0';
     bin.style.transition = 'opacity 220ms ease-in';
     bin.style.opacity = '0';
-    setTimeout(function () {
-      delete open[id];
-      items = items.filter(function (m) { return m.id !== id; });
-      render();
-      send('DELETE', '/api/items/' + id);
-    }, 220);
+    setTimeout(function () { deleteLater(id); }, 220);
   }
+
+  // Deleting takes the item away at once and offers Undo for five seconds, rather than asking first.
+  function deleteLater(id) {
+    flushDelete();
+    var at = -1;
+    items.forEach(function (m, k) { if (m.id === id) { at = k; } });
+    if (at < 0) { return; }
+    csrfToken().catch(function () {});
+    var item = items.splice(at, 1)[0];
+    delete open[id];
+    gone = { item: item, at: at, timer: setTimeout(flushDelete, 5000) };
+    $('toast-what').textContent = 'Deleted ' + item.title;
+    $('toast').hidden = false;
+    render();
+  }
+  function flushDelete() {
+    if (!gone) { return; }
+    var g = gone;
+    gone = null;
+    clearTimeout(g.timer);
+    $('toast').hidden = true;
+    send('DELETE', '/api/items/' + g.item.id);
+  }
+  $('undo').addEventListener('click', function () {
+    if (!gone) { return; }
+    var g = gone;
+    gone = null;
+    clearTimeout(g.timer);
+    $('toast').hidden = true;
+    items.splice(Math.min(g.at, items.length), 0, g.item);
+    render();
+  });
+  window.addEventListener('pagehide', flushDelete);
 
   // ── Adding, with suggestions ──
   // Typing offers everything written before, in any list: what starts with the letters first,
@@ -1129,6 +1162,7 @@
   // Another device may have changed the lists: catch up whenever this tab comes back into view,
   // unless something is being typed or carried right now.
   document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { flushDelete(); }
     if (document.visibilityState !== 'visible' || drag) { return; }
     var active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) { return; }
