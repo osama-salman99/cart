@@ -116,6 +116,9 @@
   var renaming = null;
   var noting = null;
   var addingList = false;
+  // Ticks sent but not yet answered: id -> { at: the checkedAt shown, n: which tap }. A reply to an
+  // earlier change must not undo a tick the server hasn't heard about yet.
+  var ticking = {};
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -163,6 +166,7 @@
     lists = data.categories;
     palette = data.palette;
     items = data.items;
+    items.forEach(function (i) { if (ticking[i.id]) { i.checkedAt = ticking[i.id].at; } });
     if (tab !== 'all' && !listById(tab)) { tab = lists.length ? String(lists[0].id) : 'all'; }
   }
 
@@ -283,6 +287,23 @@
 
   // ── Items ──
   // inList: the list it is drawn under (it takes that list's colour); none for Bought.
+  // Ticking moves the card at once and saves behind it; if the save fails it moves back and says why.
+  function tick(id, bought) {
+    var before = null, at = bought ? new Date().toISOString() : null;
+    items.forEach(function (m) { if (m.id === id) { before = m.checkedAt; m.checkedAt = at; } });
+    var n = (ticking[id] ? ticking[id].n : 0) + 1;
+    ticking[id] = { at: at, n: n };
+    render();
+    send('PATCH', '/api/items/' + id, { checked: bought }).then(function (ok) {
+      if (!ticking[id] || ticking[id].n !== n) { return; }
+      delete ticking[id];
+      if (!ok) {
+        items.forEach(function (m) { if (m.id === id) { m.checkedAt = before; } });
+        render();
+      }
+    });
+  }
+
   function card(i, bought, inList) {
     var list = inList || current() || listsOf(i)[0] || { colour: 'lime', name: '' };
     var c = el('article', 'card c-' + list.colour + (open[i.id] ? ' open' : '') + (bought ? ' bought' : ''));
@@ -291,9 +312,12 @@
     c.dataset.key = (inList ? inList.id + ':' : '') + i.id;
     if (!bought) { c.dataset.group = tab === 'all' ? list.id : 'one'; }
     var row = el('div', 'row');
-    row.appendChild(button('tick' + (bought ? ' on' : ''), '', bought ? 'Put back on the list' : 'Bought', function () {
-      send('PATCH', '/api/items/' + i.id, { checked: !bought });
-    }));
+    var tk = button('tick' + (bought ? ' on' : ''), '', bought ? 'Put back on the list' : 'Bought', function () { tick(i.id, !bought); });
+    // Read out as a checkbox named after the item ("Milk, checkbox, ticked"), not as "Bought, button".
+    tk.setAttribute('role', 'checkbox');
+    tk.setAttribute('aria-checked', bought ? 'true' : 'false');
+    tk.setAttribute('aria-label', i.title);
+    row.appendChild(tk);
 
     var grow = el('div', 'grow');
     if (renaming === i.id) {
