@@ -59,6 +59,9 @@ body {
     font: 500 16px/1.5 'Manrope', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     position: relative;
     overflow-x: hidden;
+    /* clip, not just hidden: a hidden box can still be scrolled by script, and the oversized glow made the
+       page scroll the name and tabs off the top whenever a field was scrolled into view. */
+    overflow: clip;
     -webkit-tap-highlight-color: transparent;
 }
 .field {
@@ -103,8 +106,8 @@ body {
    height there, so the body, the glow and the page take that instead (as Care and Transport do), and
    the badge is lowered by the same difference. */
 @media (display-mode: standalone) {
-    html, body { overflow: hidden; }
-    body { height: 100vh; }
+    html { overflow: hidden; }
+    body { height: 100vh; overflow: clip; }
     .field { position: absolute; }
     .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
     html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
@@ -312,6 +315,8 @@ h2::before {
     position: relative;
     isolation: isolate;
     overflow: hidden;
+    /* Clipped, so focusing a note or rename field inside an open card can never shift its contents sideways. */
+    overflow: clip;
     padding: 16px 18px;
     border-radius: 18px;
     background: var(--glass);
