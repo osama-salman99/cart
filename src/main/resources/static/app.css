@@ -791,8 +791,31 @@ a { color: var(--gold-ink); }
 .more summary:active { color: var(--text); background: rgba(var(--lift), .06); transition-duration: 60ms; }
 .x:active { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); transition-duration: 60ms; }
 
+/* ── Turning to another list: only pictures move (see turnTo); the bars, the tabs and the version tag stay still ── */
+:root { view-transition-name: none; }
+:root::view-transition { pointer-events: none; }
+#pages { view-transition-name: tx-page; }
+#topbar { view-transition-name: tx-bar; }
+#dock { view-transition-name: tx-dock; }
+#osmosis-ver { view-transition-name: tx-badge; }
+::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
+::view-transition-group(tx-dock), ::view-transition-new(tx-dock),
+::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge) { display: none; }
+::view-transition-group(tx-page) { animation: none; }
+@keyframes cart-tx-out { from { opacity: var(--fo); transform: translateX(var(--fx)); } to { opacity: 0; transform: translateX(var(--to)); } }
+@keyframes cart-tx-in { from { opacity: 0; transform: translateX(var(--dx)); } }
+
+/* A photo opens and closes with a short fade; the strip after a delete fades away too. */
+.viewer { animation: cart-fade 200ms ease-out; }
+.viewer img { animation: cart-zoom 260ms cubic-bezier(.2, .8, .2, 1); }
+.viewer.closing, .toast.closing { animation: cart-fade 160ms ease-in reverse forwards; }
+@keyframes cart-fade { from { opacity: 0; } }
+@keyframes cart-zoom { from { transform: scale(.94); } }
+
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
+    .viewer, .viewer img { animation-name: cart-fade; }
     .btn, .btn.primary:hover, .btn:active { transition: none; transform: none; }
     #open.sorting .card, #open.sorting .card.lifted, #tabs.sorting .tab, #tabs.sorting .tab.lifted { transition: none; scale: none; }
 }

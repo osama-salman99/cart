@@ -166,11 +166,19 @@
   function load() {
     return fetch('/api/cart', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the lists (' + r.status + ').')); })
-      .then(function (data) { problem(null); take(data); render(); })
+      .then(function (data) {
+        problem(null);
+        // Coming back to the app reloads the lists; an unchanged answer keeps the page as drawn, so nothing flickers.
+        if (JSON.stringify(data) === lastAnswer) { return; }
+        take(data);
+        render();
+      })
       .catch(function (e) { problem(e.message); });
   }
 
+  var lastAnswer = null;   // the server's last answer, as text
   function take(data) {
+    lastAnswer = JSON.stringify(data);
     lists = data.categories;
     palette = data.palette;
     items = data.items;
@@ -268,7 +276,7 @@
           send('POST', '/api/categories', { name: name }).then(function (ok) {
             if (!ok) { return; }
             var made = lists.filter(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })[0];
-            if (made) { tab = String(made.id); render(); }
+            if (made) { turnTo(made.id, 1); }
           });
         } else { render(); }
       }
@@ -547,13 +555,29 @@
       return /^image\/(jpeg|png|webp)$/.test(file.type) ? file : Promise.reject(new Error('unreadable'));
     });
   }
+  // Fades something away before it goes: a photo being closed, the strip after a delete.
+  function fadeAway(node, done) {
+    if (node.classList.contains('closing')) { return; }
+    node.classList.add('closing');
+    var a = node.getAnimations().filter(function (x) { return x.animationName === 'cart-fade'; })[0];
+    function end() { done(); node.classList.remove('closing'); }
+    if (a) { a.finished.then(end, end); } else { end(); }
+  }
+  function hideToast() {
+    var t = $('toast'), shown = ++toastShown;
+    if (t.hidden) { return; }
+    fadeAway(t, function () { if (shown === toastShown) { t.hidden = true; } });
+  }
+  var toastShown = 0;
+
   function view(src) {
     var v = el('div', 'viewer');
     var img = el('img');
     img.src = src;
     v.appendChild(img);
-    v.addEventListener('click', function () { v.remove(); });
-    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { v.remove(); document.removeEventListener('keydown', esc); } });
+    function close() { fadeAway(v, function () { v.remove(); }); }
+    v.addEventListener('click', close);
+    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
     document.body.appendChild(v);
   }
 
@@ -654,33 +678,63 @@
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
   var settling = null;   // the card just dropped: it also sets itself down
 
+  // Cards, list headings and the empty-list lines are all tracked, so headings move with the cards
+  // around them; a card that opened also unfolds downwards, and anything new fades in.
+  function tracked() {
+    var all = [];
+    document.querySelectorAll('#pages .card[data-key]').forEach(function (c) { all.push([c.dataset.key, c]); });
+    document.querySelectorAll('#pages .head, #pages .empty, #listtools .swatches, #listtools .tools').forEach(function (h) {
+      var box = h.closest('#open, #bought, #listtools'), list = h.closest('[data-list]');
+      var word = h.querySelector('h2') ? h.querySelector('h2').firstChild.textContent : h.className;
+      all.push([(box ? box.id : '') + ':' + (list ? list.dataset.list : '') + ':' + word, h]);
+    });
+    return all;
+  }
+
   function where() {
     var at = {};
-    document.querySelectorAll('.card[data-key]').forEach(function (c) { at[c.dataset.key] = c.getBoundingClientRect().top; });
+    tracked().forEach(function (k) {
+      var r = k[1].getBoundingClientRect();
+      at[k[0]] = { top: r.top, h: r.height };
+      // An item ticked off is drawn under Bought with a new key: found again by its id, it glides there.
+      if (k[1].dataset.id) { at['#' + k[1].dataset.id] = at[k[0]]; }
+    });
     return at;
   }
 
   function glide(before) {
     var dropped = settling;
     settling = null;
-    if (still.matches || turning) { return; }
-    document.querySelectorAll('.card[data-key]').forEach(function (c) {
-      var was = before[c.dataset.key];
-      if (was === undefined) { return; }
-      var by = was - c.getBoundingClientRect().top;
+    if (turning) { return; }
+    var first = !Object.keys(before).length;   // the first drawing replaces the faint shapes: nothing to move from
+    var ease = 'cubic-bezier(.2, .8, .2, 1)';
+    tracked().forEach(function (k) {
+      var c = k[1], was = before[k[0]] || (c.dataset.id && before['#' + c.dataset.id]), r = c.getBoundingClientRect();
+      if (!was) {
+        if (!first && !c.closest('.ghost')) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 220, easing: 'ease-out' }); }
+        return;
+      }
+      if (still.matches) { return; }
+      var by = was.top - r.top;
       var isDropped = dropped && dropped.key === c.dataset.key;
-      if (Math.abs(by) < 1 && !isDropped) { return; }
+      var grew = c.classList.contains('card') && r.height > was.h + 1 ? r.height - was.h : 0;
+      if (Math.abs(by) < 1 && !isDropped && !grew) { return; }
       // Far jumps (into a long Bought list) would streak across the screen; those only fade in.
       if (Math.abs(by) > window.innerHeight) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 300 }); return; }
       var from = { transform: 'translateY(' + by + 'px)' };
       var to = { transform: 'none' };
+      if (grew) {
+        var round = getComputedStyle(c).borderRadius;
+        from.clipPath = 'inset(0 0 ' + grew + 'px 0 round ' + round + ')';
+        to.clipPath = 'inset(0 0 0 0 round ' + round + ')';
+      }
       if (isDropped) {
         from.transform += ' scale(1.03)';
         from.boxShadow = dropped.shadow;
         to.boxShadow = '0 0 0 transparent';
         c.classList.add('settling');
       }
-      c.animate([from, to], { duration: isDropped ? 300 : 360, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+      c.animate([from, to], { duration: isDropped ? 300 : 360, easing: ease })
         .finished.then(function () { c.classList.remove('settling'); }, function () { c.classList.remove('settling'); });
     });
   }
@@ -887,12 +941,15 @@
     if (!still.matches) { box.animate([from, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }
   }
 
-  // The shown page slides out towards where the finger went (dir 1: to the left, for the next
-  // list), the new list is drawn while it is invisible, then slides in from the other side.
-  var turnCount = 0;
+  // Turning to another list is the fleet's tab switch: the old page's picture slides 24px towards
+  // where the finger went (dir 1: to the left, for the next list) and fades, while the new list's
+  // picture slides in 24px from the other side. Only pictures move (a view transition); the top bar,
+  // the tabs and the version tag stay still. After a swipe the old picture starts where the finger
+  // left it. Reduced motion: a fade only.
+  var turnRules = null;
   function turnTo(id, dir) {
-    var box = $('pages'), mine = ++turnCount, cs = getComputedStyle(box);
-    var from = { transform: cs.transform, opacity: cs.opacity };
+    var box = $('pages'), cs = getComputedStyle(box);
+    var fromX = cs.transform && cs.transform !== 'none' ? new DOMMatrix(cs.transform).m41 : 0, fromO = +cs.opacity;
     box.getAnimations().forEach(function (a) { a.cancel(); });
     box.style.transform = '';
     box.style.opacity = '';
@@ -904,17 +961,15 @@
       turning = false;
       $('pages').scrollTop = 0;
     }
-    if (still.matches) { show(); return; }
-    var w = window.innerWidth;
-    box.animate([from, { transform: 'translateX(' + (-dir * w * 0.4) + 'px)', opacity: 0 }],
-      { duration: 150, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' })
-      .finished.then(function (out) {
-        if (mine !== turnCount) { return; }   // a newer turn took over
-        show();
-        out.cancel();
-        box.animate([{ transform: 'translateX(' + (dir * w * 0.3) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-          { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-      }, function () {});
+    if (!document.startViewTransition) { show(); return; }
+    var dx = still.matches ? 0 : 24;
+    if (!turnRules) { turnRules = document.head.appendChild(document.createElement('style')); }
+    turnRules.textContent =
+      '::view-transition-old(tx-page){--fx:' + (still.matches ? 0 : fromX) + 'px;--fo:' + fromO + ';--to:' + (still.matches ? 0 : fromX - dir * dx) + 'px;' +
+        'animation:cart-tx-out 170ms cubic-bezier(.4,0,1,1) both}' +
+      '::view-transition-new(tx-page){--dx:' + (dir * dx) + 'px;animation:cart-tx-in 280ms cubic-bezier(.2,.8,.2,1) both}';
+    var t = document.startViewTransition(show);
+    t.finished.then(function () { if (turnRules) { turnRules.textContent = ''; } }, function () {});
   }
 
   document.addEventListener('touchstart', down, { passive: true });
@@ -1004,6 +1059,8 @@
     delete open[id];
     gone = { item: item, at: at, timer: setTimeout(flushDelete, 5000) };
     $('toast-what').textContent = 'Deleted ' + item.title;
+    ++toastShown;
+    $('toast').classList.remove('closing');
     $('toast').hidden = false;
     render();
   }
@@ -1012,7 +1069,7 @@
     var g = gone;
     gone = null;
     clearTimeout(g.timer);
-    $('toast').hidden = true;
+    hideToast();
     send('DELETE', '/api/items/' + g.item.id);
   }
   $('undo').addEventListener('click', function () {
@@ -1020,7 +1077,7 @@
     var g = gone;
     gone = null;
     clearTimeout(g.timer);
-    $('toast').hidden = true;
+    hideToast();
     items.splice(Math.min(g.at, items.length), 0, g.item);
     render();
   });
