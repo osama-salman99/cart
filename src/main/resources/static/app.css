@@ -1,28 +1,28 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
    The same room as example.test, the sign-in page and the other services: Manrope,
    a field of drifting light, and glass floating on it. The light is this service's
-   own: Cart's bright blue, with sea green, a deeper blue and a pale blue beside it so the field reads
+   own: Cart's pastel olive (C31, was bright blue), with the three lights beside it turned the same way so the field reads
    as light rather than a flat wash. It follows the phone: night when the system is
    dark, a pale blue morning when it is light, with the same glass and the same light. */
 :root {
     color-scheme: light dark;
     --night: #0B1214;
-    --text: #E6F4F6;
-    --soft: #93A9AD;
+    --text: #F5F0E6;
+    --soft: #ABA493;
     --gold: var(--brand);   /* Cart's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
     --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
-    --amber: #2ED1A0;  /* sea green */
-    --sun: #B5ECFF;    /* pale blue */
-    --flame: #4F7BF5;  /* deeper blue */
+    --amber: #EB9F7A;  /* warm apricot (was sea green) */
+    --sun: #E8E3C2;    /* pale lime (was pale blue) */
+    --flame: #4A9A4F;  /* leaf green (was a deeper blue) */
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
     --glass: rgba(255, 255, 255, .045);
     --glass-edge: rgba(255, 255, 255, .10);
     /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
     --lift: 255, 255, 255;
     --glass-hi: rgba(255, 255, 255, .065);
-    --glass-touch: rgba(16, 26, 30, .42);
-    --menu: rgba(18, 28, 32, .94);
-    --menu-solid: rgb(18, 28, 32);
+    --glass-touch: rgba(25, 25, 16, .42);
+    --menu: rgba(27, 27, 18, .94);
+    --menu-solid: rgb(27, 27, 18);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
     --sun-ink: var(--sun);
@@ -30,18 +30,18 @@
 @media (prefers-color-scheme: light) {
     :root {
         --night: #EEF6F7;
-        --text: #10202A;
-        --soft: #52666C;
+        --text: #1D200F;
+        --soft: #666252;
         --glass: rgba(255, 255, 255, .58);
-        --glass-edge: rgba(15, 70, 85, .10);
-        --lift: 15, 50, 60;
+        --glass-edge: rgba(71, 63, 22, .10);
+        --lift: 50, 45, 18;
         --glass-hi: rgba(255, 255, 255, .78);
         --glass-touch: rgba(255, 255, 255, .66);
         --menu: rgba(255, 255, 255, .94);
         --menu-solid: #FFFFFF;
-        --shadow: rgba(15, 70, 85, .18);
+        --shadow: rgba(71, 63, 22, .18);
         --field-opacity: .34;
-        --sun-ink: #1A6F8C;
+        --sun-ink: #6A673C;
     }
 }
 
