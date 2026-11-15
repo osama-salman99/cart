@@ -103,14 +103,12 @@ body {
 }
 /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
    anything fixed or sized to the window there, which left a dark band at the bottom. 100vh is the real
-   height there, so the body, the glow and the page take that instead (as Care and Transport do), and
-   the badge is lowered by the same difference. */
+   height there, so the body, the glow and the page take that instead (as Care and Transport do). */
 @media (display-mode: standalone) {
     html { overflow: hidden; }
     body { height: 100vh; overflow: clip; }
     .field { position: absolute; }
     .wrap { position: absolute; top: 0; left: 0; right: 0; height: 100vh; }
-    html #osmosis-ver { position: absolute; bottom: calc(24px + 100% - 100vh); }
 }
 #pages {
     flex: 1;
@@ -797,11 +795,9 @@ a { color: var(--gold-ink); }
 #pages { view-transition-name: tx-page; }
 #topbar { view-transition-name: tx-bar; }
 #dock { view-transition-name: tx-dock; }
-#osmosis-ver { view-transition-name: tx-badge; }
 ::view-transition-group(tx-bar), ::view-transition-new(tx-bar),
-::view-transition-group(tx-dock), ::view-transition-new(tx-dock),
-::view-transition-group(tx-badge), ::view-transition-new(tx-badge) { animation: none; }
-::view-transition-old(tx-bar), ::view-transition-old(tx-dock), ::view-transition-old(tx-badge) { display: none; }
+::view-transition-group(tx-dock), ::view-transition-new(tx-dock) { animation: none; }
+::view-transition-old(tx-bar), ::view-transition-old(tx-dock) { display: none; }
 ::view-transition-group(tx-page) { animation: none; }
 @keyframes cart-tx-out { from { opacity: var(--fo); transform: translateX(var(--fx)); } to { opacity: 0; transform: translateX(var(--to)); } }
 @keyframes cart-tx-in { from { opacity: 0; transform: translateX(var(--dx)); } }
