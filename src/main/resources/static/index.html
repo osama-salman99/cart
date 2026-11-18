@@ -88,11 +88,11 @@
   </div>
 </div>
 
-<!-- The lists and the add field float at the bottom on a phone, under the thumb; with a mouse they sit in the
-     top bar, under the name. "All" has no list to add to, so there the add field hides (the class "bare");
-     every visit starts on All, so it starts hidden. -->
+<!-- The lists and the add field float at the bottom on a phone, under the thumb: the lists along the bottom edge like
+     an iPhone tab bar, the add field just above them. With a mouse both sit in the top bar, under the name. "All" has no
+     list to add to, so there the add field fades out in place (the class "bare") and the lists never move; every visit
+     starts on All, so it starts hidden. -->
 <div class="dock bare" id="dock">
-  <nav class="tabs" id="tabs" aria-label="Lists"><!-- Faint tabs until the lists arrive. --><span class="ghost" aria-hidden="true"><i class="g" style="--w:62px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:104px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:86px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:125px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i></span></nav>
   <div class="addbox">
       <form class="add" id="add" autocomplete="off">
         <input class="input" id="add-title" name="title" maxlength="200" placeholder="Add something…" aria-label="Something to buy"
@@ -101,6 +101,7 @@
       </form>
       <div class="suggest" id="suggest" role="listbox" hidden></div>
   </div>
+  <nav class="tabs" id="tabs" aria-label="Lists"><!-- Faint tabs until the lists arrive. --><span class="ghost" aria-hidden="true"><i class="g" style="--w:62px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:104px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:86px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:125px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i></span></nav>
 </div>
 
 <input type="file" accept="image/*" class="fileinput" id="photofile">
@@ -837,7 +838,9 @@
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     // An item carried down to the lists and add field at the bottom scrolls the page on, as at the top.
     var low = h - edge, dock = $('dock');
-    if (!drag.across && dock.parentNode === document.body) { low = Math.min(low, dock.getBoundingClientRect().top + 34); }
+    // On All the add field is faded out, so the glass (and the edge) starts at the lists.
+    var shown = dock.classList.contains('bare') ? $('tabs') : dock;
+    if (!drag.across && dock.parentNode === document.body) { low = Math.min(low, shown.getBoundingClientRect().top + 34); }
     if (drag.y > low) { speed = Math.ceil((drag.y - low) / 5); }
     speed *= tick;
     if (speed) { if (drag.across) { drag.box.scrollLeft += speed; } else { $('pages').scrollTop += speed; } }
