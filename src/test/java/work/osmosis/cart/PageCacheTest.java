@@ -59,4 +59,15 @@ class PageCacheTest {
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
         }
     }
+
+    @Test
+    void theSignInsAnswerForAReleasedFileIsNeverKept() throws Exception {
+        // Kept for a year, a redirect to the sign-in would stand in for the file until the next release.
+        for (String file : new String[] {"/palette.css?v=v9"}) {
+            mvc.perform(get(file).accept(MediaType.ALL))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")))
+                    .andExpect(header().string("Cache-Control", Matchers.not(Matchers.containsString("max-age=31536000"))));
+        }
+    }
 }
