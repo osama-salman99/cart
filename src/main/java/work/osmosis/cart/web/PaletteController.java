@@ -10,7 +10,8 @@ import work.osmosis.cart.domain.ListColour;
 
 /**
  * The list colours as a stylesheet, drawn from {@link ListColour} so they are written down once. Part of
- * the page itself, so anyone holding a cart privilege may load it.
+ * the page itself, so anyone holding a cart privilege may load it. Not stored unless asked for with the release in
+ * the address (see {@link CachePolicyConfig}): a {@code no-cache} answer picked up Cloudflare's four-hour browser cache.
  */
 @RestController
 public class PaletteController {
@@ -21,6 +22,6 @@ public class PaletteController {
     @RequiresPrivilege("cart:*")
     public ResponseEntity<String> palette() {
         return ResponseEntity.ok().contentType(MediaType.valueOf("text/css"))
-                .cacheControl(CacheControl.noCache()).body(CSS);
+                .cacheControl(CacheControl.noStore()).body(CSS);
     }
 }
