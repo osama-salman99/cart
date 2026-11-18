@@ -315,14 +315,16 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
 }
 /* Frosted glass like the bar at the top, with no line: it thins out over its first few pixels. The glass is its own
    layer behind the dock, so the fade masks only the glass: a mask on the dock itself also cut away the suggestions
-   that open above it, leaving one half-faded row of the menu ("Buy again" included) on a phone. */
+   that open above it, leaving one half-faded row of the menu ("Buy again" included) on a phone.
+   The tint alone has to hide the list: the iPhone draws no blur on this layer, so at 45% the bought rows read
+   straight through the add field and the tabs. */
 .dock::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: color-mix(in srgb, var(--night) 45%, transparent);
+    background: color-mix(in srgb, var(--night) 90%, transparent);
     -webkit-backdrop-filter: blur(22px) saturate(170%);
     backdrop-filter: blur(22px) saturate(170%);
     -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
