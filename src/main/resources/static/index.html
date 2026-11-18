@@ -128,6 +128,7 @@
   var renaming = null;
   var noting = null;
   var addingList = false;
+  var renamingList = null;   // the list whose name is being written, at the foot of its page
   // Ticks sent but not yet answered: id -> { at: the checkedAt shown, n: which tap }. A reply to an
   // earlier change must not undo a tick the server hasn't heard about yet.
   var ticking = {};
@@ -507,8 +508,8 @@
     return box;
   }
 
-  // An inline rename: Enter saves, Escape cancels, leaving the field saves.
-  function renameInput(value, save, cls) {
+  // An inline rename: Enter saves, Escape cancels, leaving the field saves. done() runs first, either way.
+  function renameInput(value, save, cls, done) {
     var input = el('input', 'input ' + cls);
     input.value = value;
     input.maxLength = 200;
@@ -517,6 +518,7 @@
     function finish(keep) {
       if (finished) { return; }
       finished = true;
+      if (done) { done(); }
       var title = input.value.trim();
       renaming = null;
       if (keep && title && title !== value) { save(title); } else { render(); }
@@ -687,10 +689,23 @@
       sw.appendChild(s);
     });
     box.appendChild(sw);
+    // Renamed in place, like an item: Enter or leaving the field saves, Escape keeps the old name.
+    if (renamingList === l.id) {
+      var field = renameInput(l.name, function (name) {
+        return send('PATCH', '/api/categories/' + l.id, { name: name });
+      }, 'listrename', function () { renamingList = null; });
+      field.maxLength = 60;
+      field.setAttribute('aria-label', 'Name of the list');
+      box.appendChild(field);
+      return;
+    }
     var tools = el('div', 'tools');
     tools.appendChild(button('btn', 'Rename', null, function () {
-      var name = prompt('New name for ' + l.name, l.name);
-      if (name && name.trim() && name.trim() !== l.name) { send('PATCH', '/api/categories/' + l.id, { name: name }); }
+      renamingList = l.id;
+      render();
+      // Focused inside the tap, so a phone opens its keyboard.
+      var f = document.querySelector('#listtools .listrename');
+      if (f) { f.focus(); f.select(); }
     }));
     if (lists.length > 1) {
       tools.appendChild(button('btn danger', 'Delete list', null, function () {

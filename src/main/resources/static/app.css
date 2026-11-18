@@ -406,7 +406,7 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
 .keys #pages { padding-bottom: 140px; }
 /* A list's colour and name aren't what you came for while typing; nor is the add field while editing an item,
    nor the lists under the field: it sits right on the keys, as in Messages. */
-.keys .listtools { display: none; }
+.keys .listtools:not(:focus-within) { display: none; }
 .keys > body > .dock .tabs { display: none; }
 .keys:has(#pages :focus) > body > .dock { display: none; }
 .keys .suggest { max-height: calc(var(--shown-height, 100vh) - 150px); }
@@ -819,6 +819,7 @@ a { color: var(--gold-ink); }
 
 /* The list's own settings, at the very end of the page. */
 .listtools { margin-top: 40px; display: grid; gap: 12px; }
+.listtools .listrename { flex: none; width: 100%; font-weight: 800; }
 .swatches { display: flex; flex-wrap: wrap; gap: 12px; }
 .swatch {
     width: 32px;
