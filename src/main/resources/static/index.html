@@ -627,6 +627,7 @@
       openBox.appendChild(head('To buy'));
       openBox.appendChild(el('div', 'empty', 'Everything is bought. Nice.'));
     }
+    if (l) { renderShelf(l, openBox); }
 
     // Bought before: newest first, fading the further down; a tap on the tick puts one back.
     var boughtBox = $('bought');
@@ -647,6 +648,29 @@
 
     renderListTools(l);
     glide(before);
+  }
+
+  // Buy again: the things this list is bought most (twice or more), most often first, as buttons above Bought.
+  // One tap puts one back on the list, without opening the keyboard or looking for it among everything bought.
+  var PLUS = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  function usual(listId) {
+    return boughtIn(listId).filter(function (i) { return i.timesBought >= 2; })
+      .sort(function (a, b) { return b.timesBought - a.timesBought || Date.parse(b.checkedAt) - Date.parse(a.checkedAt); })
+      .slice(0, 8);
+  }
+  function renderShelf(l, box) {
+    var again = usual(l.id);
+    if (!again.length) { return; }
+    box.appendChild(head('Buy again', l));
+    var shelf = el('div', 'shelf c-' + l.colour);
+    again.forEach(function (i) {
+      var b = button('again', '', null, function () { tick(i.id, false); });
+      b.setAttribute('aria-label', 'Buy ' + i.title + ' again');
+      b.innerHTML = PLUS;
+      b.appendChild(el('span', null, i.title));
+      shelf.appendChild(b);
+    });
+    box.appendChild(shelf);
   }
 
   // The shown list's own settings: its name, its colour, and removing it.
@@ -691,7 +715,7 @@
   function tracked() {
     var all = [];
     document.querySelectorAll('#pages .card[data-key]').forEach(function (c) { all.push([c.dataset.key, c]); });
-    document.querySelectorAll('#pages .head, #pages .empty, #listtools .swatches, #listtools .tools').forEach(function (h) {
+    document.querySelectorAll('#pages .head, #pages .empty, #pages .shelf, #listtools .swatches, #listtools .tools').forEach(function (h) {
       // The faint shapes shown before the first answer are not tracked: the first drawing has nothing to move from.
       if (h.closest('.ghost')) { return; }
       var box = h.closest('#open, #bought, #listtools'), list = h.closest('[data-list]');
