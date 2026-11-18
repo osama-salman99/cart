@@ -657,16 +657,42 @@ a { color: var(--gold-ink); }
 .row { align-items: center; }
 .title { font-size: 16px; }
 /* The tiny marks after a name: a note, a photo. Only what is there; the rest opens on a tap. */
-.marks { display: inline-flex; gap: 4px; margin-left: 7px; vertical-align: 1px; color: var(--soft); opacity: .8; }
+.marks { display: inline-flex; gap: 4px; margin-left: 7px; vertical-align: .5px; color: var(--soft); opacity: .8; }
 .marks svg { display: block; }
 .times { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
 
-/* Bought: below what is still to buy, newest first, fading out the further down. */
-.card.bought { padding: 11px 14px; opacity: calc(.6 * var(--fade, 1)); transition: opacity 300ms ease, border-color 220ms ease, background 220ms ease; }
-.card.bought.open { opacity: .9; }
-.card.bought::before { opacity: .08; }
+/* Bought: below what is still to buy, newest first, as one quiet grouped list (the iPhone's inset list) rather than a
+   card each, so the history reads as history and takes a fifth less room. Rows fade a little the further down, never
+   below easy reading. */
+#bought .list {
+    gap: 0;
+    border-radius: 18px;
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+}
+.card.bought {
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    opacity: calc(.7 + .3 * var(--fade, 1));
+    transition: opacity 300ms ease, background 220ms ease;
+}
+#bought .card:first-of-type { border-radius: 17px 17px 0 0; }
+#bought .card:last-of-type { border-radius: 0 0 17px 17px; }
+#bought .card:only-of-type { border-radius: 17px; }
+/* A hairline between rows, starting under the names as on the iPhone. */
+#bought .card + .card::after { content: ''; position: absolute; top: 0; left: 50px; right: 0; height: 1px; background: rgba(var(--lift), .09); pointer-events: none; }
+.card.bought.open { opacity: 1; background: rgba(var(--lift), .04); }
+.card.bought::before { display: none; }
 .card.bought .title { font-weight: 500; font-size: 15px; color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
 .card.bought .tick { width: 22px; height: 22px; }
+/* Bought ticks are quieter than the rings still to tick, so what is left to buy stays the loudest thing. */
+.card.bought .tick.on { opacity: .6; }
 .listname { color: var(--c-ink); font-weight: 500; }
 
 /* Opened up: the note, the photo, and what can be done to it. */
@@ -795,6 +821,7 @@ a { color: var(--gold-ink); }
     .card { background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
     .card::before { opacity: .26; }
     .moremenu { background: var(--menu-solid); }
+    #bought .list { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
 }
 
 /* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
