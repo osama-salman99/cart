@@ -21,11 +21,9 @@
     --lift: 255, 255, 255;
     --glass-hi: rgba(255, 255, 255, .065);
     --glass-touch: rgba(25, 25, 16, .42);
-    --menu: rgba(27, 27, 18, .94);
     --menu-solid: rgb(27, 27, 18);
     --shadow: rgba(0, 0, 0, .45);
     --field-opacity: .5;
-    --sun-ink: var(--sun);
 }
 @media (prefers-color-scheme: light) {
     :root {
@@ -37,11 +35,9 @@
         --lift: 50, 45, 18;
         --glass-hi: rgba(255, 255, 255, .78);
         --glass-touch: rgba(255, 255, 255, .66);
-        --menu: rgba(255, 255, 255, .94);
         --menu-solid: #FFFFFF;
         --shadow: rgba(71, 63, 22, .18);
         --field-opacity: .34;
-        --sun-ink: #6A673C;
     }
 }
 
@@ -155,7 +151,6 @@ h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8
 }
 html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.btn.quiet { background: none; border-color: transparent; color: var(--soft); }
 
 /* Section names read like the launcher's tile labels: small capitals with a lit pip. */
 h2 {
@@ -178,8 +173,6 @@ h2::before {
     background: var(--gold);
     box-shadow: 0 0 8px var(--gold);
 }
-
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 
 /* ── buttons ── glass, except the one you are most likely to want. */
 .btn {
@@ -205,56 +198,8 @@ h2::before {
     font-weight: 800;
     letter-spacing: -.01em;
 }
-.btn.small { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
-/* .btn's display would otherwise override the hidden attribute and show "Show undone (0)". */
-.btn[hidden] { display: none; }
 .btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
 .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-
-/* ── "More": a small menu floating over the page ── */
-.more { position: relative; }
-.more summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 9px 12px;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    font-size: 15px;
-    color: var(--soft);
-    transition: color 200ms ease, background 200ms ease;
-}
-.more summary::-webkit-details-marker { display: none; }
-.more summary::after { content: " ▾"; }
-.more[open] summary::after { content: " ▴"; }
-.more[open] summary { color: var(--text); background: rgba(var(--lift), .06); }
-.more summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.moremenu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 10;
-    min-width: 190px;
-    display: flex;
-    flex-direction: column;
-    padding: 5px;
-    background: var(--menu);
-    border: 1px solid rgba(var(--lift), .12);
-    border-radius: 14px;
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    box-shadow: 0 14px 40px var(--shadow);
-}
-.btn.menuitem {
-    text-align: left;
-    white-space: nowrap;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 9px;
-    background: none;
-    color: var(--text);
-}
-.btn.menuitem:focus-visible { outline-offset: -2px; }
-.btn.menuitem.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
 
 /* ── a problem: a lit strip with a left edge, a shape nothing else here has ── */
 .notice {
@@ -267,13 +212,6 @@ h2::before {
     color: color-mix(in srgb, var(--ember) 65%, var(--text));
     font-size: 14px;
 }
-.notice.calm {
-    border-color: color-mix(in srgb, var(--gold) 30%, transparent);
-    border-left-color: var(--gold);
-    background: color-mix(in srgb, var(--gold) 12%, transparent);
-    color: var(--text);
-}
-
 /* ── after a delete: a solid strip above the add field, with Undo on its right ── */
 .toast {
     position: absolute;
@@ -335,8 +273,6 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
 }
 /* Swiped far enough to delete on letting go: the button jumps up to the card's edge. */
 .swipe-del.full { justify-content: flex-start; }
-/* .list's display would otherwise override the hidden attribute and show the folded Reached list. */
-.list[hidden] { display: none; }
 
 .card {
     --c: var(--soft);
@@ -345,7 +281,7 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
     overflow: hidden;
     /* Clipped, so focusing a note or rename field inside an open card can never shift its contents sideways. */
     overflow: clip;
-    padding: 16px 18px;
+    padding: 14px 16px;
     border-radius: 18px;
     background: var(--glass);
     border: 1px solid var(--glass-edge);
@@ -362,9 +298,6 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
     opacity: .22;
     pointer-events: none;
 }
-.card.undone { opacity: .5; }
-.card.undone::before { opacity: 0; }
-
 
 /* ── adding: one glass field and the lit button ── */
 .add { display: flex; gap: 8px; }
@@ -462,12 +395,8 @@ body > .dock.bare::before { top: 52px; }
 .input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(var(--lift), .08); }
 
 /* ── a thing to buy ── */
-.card { padding: 14px 16px; }
 .card.open { border-color: rgba(var(--lift), .16); }
-.row { display: flex; align-items: flex-start; gap: 12px; }
-/* With only a title beside it, the tick and the title share one middle line. */
-.row:not(:has(.sub)) { align-items: center; }
-.row:not(:has(.sub)) .tick { margin-top: 0; }
+.row { display: flex; align-items: center; gap: 12px; }
 
 /* Holding an item picks it up: a long press must not select its text or open the phone's menu. */
 #open .row, #bought .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -497,7 +426,7 @@ body > .dock.bare::before { top: 52px; }
     transition: scale 200ms cubic-bezier(.2, .8, .2, 1), box-shadow 200ms ease;
 }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
-.title { font-weight: 800; font-size: 17px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
+.title { font-weight: 800; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
 .title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
 .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--soft); font-size: 13px; font-weight: 300; }
 
@@ -506,7 +435,6 @@ body > .dock.bare::before { top: 52px; }
     flex: none;
     width: 26px;
     height: 26px;
-    margin-top: 1px;
     border-radius: 50%;
     border: 2px solid color-mix(in srgb, var(--gold) 55%, rgba(var(--lift), .3));
     background: transparent;
@@ -520,8 +448,6 @@ body > .dock.bare::before { top: 52px; }
 .tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
 .tick.on { background: var(--gold); border-color: var(--gold); }
 .tick.on::after { border-color: #142008; }
-.tick.small { width: 20px; height: 20px; margin-top: 2px; }
-.tick.small::after { width: 7px; height: 4px; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
@@ -654,12 +580,9 @@ a { color: var(--gold-ink); }
 .head h2::before { background: var(--c, var(--gold)); box-shadow: 0 0 8px var(--c, var(--gold)); }
 
 #open .card { padding: 12px 14px; }
-.row { align-items: center; }
-.title { font-size: 16px; }
 /* The tiny marks after a name: a note, a photo. Only what is there; the rest opens on a tap. */
 .marks { display: inline-flex; gap: 4px; margin-left: 7px; vertical-align: .5px; color: var(--soft); opacity: .8; }
 .marks svg { display: block; }
-.times { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
 
 /* Buy again: what this list is bought most, as pills that put one back with a tap. */
 .shelf { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -848,10 +771,9 @@ a { color: var(--gold-ink); }
 /* Touch: backdrop blur over an animating field is the one expensive thing here;
    a phone gets tinted glass instead, as on the launcher. */
 @media (hover: none) {
-    .card, .moremenu { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
     .card { background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
     .card::before { opacity: .26; }
-    .moremenu { background: var(--menu-solid); }
     #bought .list { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
 }
 
@@ -863,18 +785,12 @@ a { color: var(--gold-ink); }
     .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
     .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
     .dock .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--c, var(--gold)) 45%, transparent); }
-    .btn.menuitem:hover { background: rgba(var(--lift), .08); }
     .card:hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
     .tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
-    .more summary:hover { color: var(--text); background: rgba(var(--lift), .06); }
-    .x:hover { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); }
 }
 .btn:not(.primary):active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
-.btn.menuitem:active { background: rgba(var(--lift), .08); transition-duration: 60ms; }
 .card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
 .tick:active { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); transition-duration: 60ms; }
-.more summary:active { color: var(--text); background: rgba(var(--lift), .06); transition-duration: 60ms; }
-.x:active { opacity: 1; color: var(--text); background: rgba(var(--lift), .08); transition-duration: 60ms; }
 
 /* ── Turning to another list: only pictures move (see turnTo); the bars, the tabs and the version tag stay still ── */
 :root { view-transition-name: none; }
@@ -905,7 +821,6 @@ a { color: var(--gold-ink); }
     #open.sorting .card, #open.sorting .card.lifted, #tabs.sorting .tab, #tabs.sorting .tab.lifted { transition: none; scale: none; }
 }
 
-
 @media (hover: hover) and (pointer: fine) {
     .tab:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
     .pick:hover { background: rgba(var(--lift), .07); }
@@ -914,7 +829,6 @@ a { color: var(--gold-ink); }
 .tab:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
 .pick:active { background: rgba(var(--lift), .07); }
 .card .tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
-
 
 /* ── Faint shapes where the lists will appear, until the first answer, with a soft shine sweeping across ──
    The same block as every other osmosis app; the shapes sit in the real tab and card classes, so nothing moves when the lists arrive. */

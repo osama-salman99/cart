@@ -11,14 +11,18 @@ adds to the lists as the owner, so it is not affected.
 
 ## How it works
 
-- **Lists** are the tabs under the name, each with its own colour and a count of what is still to buy. **All** shows
-  every list at once, each under its own name, for a walk through a shop. A list can be renamed, recoloured or
-  deleted at the bottom of its page, and put in order by holding its tab and dragging it; **+ List** starts a new one.
-- **Ticking** an item marks it bought: it slides down into **Bought**, newest first, fading out the further down.
+- **Lists** are the tabs along the bottom of a phone's screen (under the name with a mouse), each with its own colour
+  and a count of what is still to buy. **All** shows every list at once, each under its own name, for a walk through a
+  shop. A list can be renamed (in place), recoloured or deleted at the bottom of its page, and put in order by holding
+  its tab and dragging it; **+ List** starts a new one.
+- **Ticking** an item marks it bought: it slides down into **Bought**, one grouped list, newest first, fading a little
+  the further down.
   Ticking it again puts it back on the list. Nothing bought is thrown away: it is what the add field suggests from.
   In **All**, a bought item takes the colour of its leftmost list and names its lists only when it is on several.
-- **Adding** happens in the field at the bottom of a phone screen, under the thumb, and at the top on a computer,
-  under the tabs. It suggests everything written before, in any list, as you type, the most often bought first. With the
+- **Buy again:** a list shows up to eight pills above Bought with what it is bought most (twice or more); one tap puts
+  that thing back on the list.
+- **Adding** happens in the field at the bottom of a phone screen, just above the list tabs, and at the top on a
+  computer, under the tabs. On All it fades out in place (there is no list to add to) and the tabs stay where they are. It suggests everything written before, in any list, as you type, the most often bought first. With the
   field empty it offers what that list is bought most ("Buy again"). Adding something still to buy on another list
   puts that same item on this list too. Adding something bought before removes the older one, so there is never a
   second "Bread"; its note, photo and the count of how often it was bought carry over.
