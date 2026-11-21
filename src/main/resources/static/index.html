@@ -129,6 +129,9 @@
   var noting = null;
   var addingList = false;
   var renamingList = null;   // the list whose name is being written, at the foot of its page
+  // A name the server refused ("There is already a list called Gifts."), kept so the field stays open
+  // with what was typed until it saves or is given up: 'new' for + List, 'item:<id>', 'list:<id>'.
+  var drafts = {};
   // Ticks sent but not yet answered: id -> { at: the checkedAt shown, n: which tap }. A reply to an
   // earlier change must not undo a tick the server hasn't heard about yet.
   var ticking = {};
@@ -281,15 +284,23 @@
       input.maxLength = 60;
       input.placeholder = 'New list…';
       input.setAttribute('aria-label', 'Name of the new list');
+      if (drafts['new']) { input.value = drafts['new']; }
       var done = false;
       function finish(save) {
         if (done) { return; }
         done = true;
         addingList = false;
         var name = input.value.trim();
+        delete drafts['new'];
         if (save && name) {
           send('POST', '/api/categories', { name: name }).then(function (ok) {
-            if (!ok) { return; }
+            if (!ok) {
+              // Refused: the field stays, with the name, so it can be changed and sent again.
+              done = false;
+              addingList = true;
+              drafts['new'] = input.value;
+              return;
+            }
             var made = lists.filter(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })[0];
             if (made) { turnTo(made.id, 1); }
           });
@@ -381,7 +392,7 @@
     if (renaming === i.id) {
       grow.appendChild(renameInput(i.title, function (title) {
         return send('PATCH', '/api/items/' + i.id, { title: title });
-      }, 'title edit'));
+      }, 'title edit', null, 'item:' + i.id, function () { renaming = i.id; }));
     } else {
       var title = el('div', 'title', i.title);
       // A note or a photo shows only as a tiny mark; both open up on a tap.
@@ -515,9 +526,10 @@
   }
 
   // An inline rename: Enter saves, Escape cancels, leaving the field saves. done() runs first, either way.
-  function renameInput(value, save, cls, done) {
+  // key names the draft kept when the server refuses the name; reopen puts the field back in the state.
+  function renameInput(value, save, cls, done, key, reopen) {
     var input = el('input', 'input ' + cls);
-    input.value = value;
+    input.value = drafts[key] != null ? drafts[key] : value;
     input.maxLength = 200;
     input.setAttribute('aria-label', 'Name');
     var finished = false;
@@ -527,7 +539,16 @@
       if (done) { done(); }
       var title = input.value.trim();
       renaming = null;
-      if (keep && title && title !== value) { save(title); } else { render(); }
+      delete drafts[key];
+      if (keep && title && title !== value) {
+        save(title).then(function (ok) {
+          if (ok) { return; }
+          // Refused: the field stays open with what was typed, and the reason shows above.
+          finished = false;
+          drafts[key] = input.value;
+          reopen();
+        });
+      } else { render(); }
     }
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); finish(true); }
@@ -699,7 +720,7 @@
     if (renamingList === l.id) {
       var field = renameInput(l.name, function (name) {
         return send('PATCH', '/api/categories/' + l.id, { name: name });
-      }, 'listrename', function () { renamingList = null; });
+      }, 'listrename', function () { renamingList = null; }, 'list:' + l.id, function () { renamingList = l.id; });
       field.maxLength = 60;
       field.setAttribute('aria-label', 'Name of the list');
       box.appendChild(field);
