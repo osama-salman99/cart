@@ -146,8 +146,9 @@
       .then(function (token) { csrf = token; return token; });
   }
 
-  // Every change answers with everything; the page redraws from it.
-  function send(method, path, body, retry, contentType) {
+  // Sends one change and gives back the server's answer. A 403 is a token the server no longer
+  // knows (its session ended: a long pause or a new release), so fetch a fresh one and try once more.
+  function request(method, path, body, retry, contentType) {
     return csrfToken(retry).then(function (token) {
       var headers = {};
       headers[token.headerName] = token.token;
@@ -157,14 +158,19 @@
       // keepalive: a delete sent as the app is closed still reaches the server.
       return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: payload, keepalive: method === 'DELETE' });
     }).then(function (r) {
-      if (r.status === 403 && !retry) { return send(method, path, body, true, contentType); }
+      if (r.status === 403 && !retry) { return request(method, path, body, true, contentType); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
           throw new Error(e.message || 'That did not save (' + r.status + ').');
         });
       }
       return r.json();
-    }).then(function (data) {
+    });
+  }
+
+  // Every change answers with everything; the page redraws from it.
+  function send(method, path, body, contentType) {
+    return request(method, path, body, false, contentType).then(function (data) {
       problem(null);
       take(data);
       render();
@@ -546,7 +552,7 @@
     if (!file || !id) { return; }
     problem(null);
     shrink(file).then(function (blob) {
-      return send('POST', '/api/items/' + id + '/photo', blob, false, blob.type);
+      return send('POST', '/api/items/' + id + '/photo', blob, blob.type);
     }).catch(function () { problem('That photo could not be read. Try a JPEG or PNG.'); });
   });
   function shrink(file) {
