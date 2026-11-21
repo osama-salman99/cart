@@ -14,15 +14,17 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  web:
+    error:
+      # Lets the page show why a change was refused ("There is already a list called Gifts.").
+      # Spring Boot 4 moved this from server.error and ignores the old name.
+      include-message: always
 
 server:
   port: 8280
   address: 127.0.0.1
   # Caddy terminates TLS; honour X-Forwarded-* so redirects use the external https host.
   forward-headers-strategy: framework
-  error:
-    # Lets the page show why a change was refused ("A title is needed.").
-    include-message: always
 
 management:
   server:
