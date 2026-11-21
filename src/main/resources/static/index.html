@@ -142,10 +142,27 @@
   var $ = function (id) { return document.getElementById(id); };
 
 
+  // What the page says when the server can't be asked. Signed out, the sign-in wall answers with a
+  // redirect to another site; followed, that fails like a lost connection, so it is caught unfollowed.
+  var SIGNED_OUT = 'Signed out. Sign in again to keep going.';
+  var UNREACHABLE = 'Can\u2019t reach Cart right now. Check the connection and try again.';
+  var DOWN = 'Cart isn\u2019t answering right now. Try again in a moment.';
+  function call(path, options) {
+    options.credentials = 'same-origin';
+    options.redirect = 'manual';
+    return fetch(path, options)
+      .catch(function () { throw new Error(UNREACHABLE); })
+      .then(function (r) {
+        if (r.type === 'opaqueredirect' || r.status === 401) { throw new Error(SIGNED_OUT); }
+        if (r.status >= 500) { throw new Error(DOWN); }
+        return r;
+      });
+  }
+
   function csrfToken(force) {
     if (csrf && !force) { return Promise.resolve(csrf); }
-    return fetch('/api/csrf', { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Signed out? Reload the page.')); })
+    return call('/api/csrf', {})
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('That did not save (' + r.status + ').')); })
       .then(function (token) { csrf = token; return token; });
   }
 
@@ -159,9 +176,11 @@
       if (contentType) { headers['Content-Type'] = contentType; payload = body; }
       else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
       // keepalive: a delete sent as the app is closed still reaches the server.
-      return fetch(path, { method: method, credentials: 'same-origin', headers: headers, body: payload, keepalive: method === 'DELETE' });
+      return call(path, { method: method, headers: headers, body: payload, keepalive: method === 'DELETE' });
     }).then(function (r) {
       if (r.status === 403 && !retry) { return request(method, path, body, true, contentType); }
+      // Still refused with a fresh token: this sign-in may look at the lists but not change them.
+      if (r.status === 403) { throw new Error('You can look at these lists but not change them.'); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
           throw new Error(e.message || 'That did not save (' + r.status + ').');
@@ -182,7 +201,7 @@
   }
 
   function load() {
-    return fetch('/api/cart', { credentials: 'same-origin', cache: 'no-store' })
+    return call('/api/cart', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the lists (' + r.status + ').')); })
       .then(function (data) {
         problem(null);
@@ -209,6 +228,15 @@
     var el = $('problem');
     el.hidden = !text;
     el.textContent = text || '';
+    // A home-screen app has no reload button: the way back to the sign-in page is right here.
+    if (text === SIGNED_OUT) {
+      var again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'btn signin';
+      again.textContent = 'Sign in';
+      again.addEventListener('click', function () { location.reload(); });
+      el.appendChild(again);
+    }
     $('field').classList.toggle('fail', !!text);
     if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
   }
@@ -1338,6 +1366,12 @@
     if (Date.now() < awakeUntil) { keepScreenOn(); }
     var active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) { return; }
+    load();
+  });
+  // Back online after "Can't reach Cart": catch up and clear the message without being asked.
+  window.addEventListener('online', function () {
+    var active = document.activeElement;
+    if (drag || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))) { return; }
     load();
   });
 
