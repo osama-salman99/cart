@@ -1280,14 +1280,43 @@
     add(i.title, to);
   }
 
+  // Scrolls the page just enough to show a card whole: not under the bar, and not under the add
+  // field and lists floating over the foot of the page (the browser's own scrolling can't see those).
+  function bringIntoSight(c) {
+    var pg = $('pages'), r = c.getBoundingClientRect(), pr = pg.getBoundingClientRect();
+    var top = pr.top + 14, bottom = pr.bottom, dock = $('dock');
+    if (dock && !dock.hidden) {
+      var dr = dock.getBoundingClientRect();
+      if (dr.top > pr.top + pr.height / 2 && dr.top < bottom) { bottom = dr.top; }
+    }
+    var by = r.bottom > bottom - 8 ? r.bottom - bottom + 8 : (r.top < top ? r.top - top : 0);
+    if (by) { pg.scrollBy({ top: by, behavior: still.matches ? 'auto' : 'smooth' }); }
+  }
+
   function add(title, listId) {
     var input = $('add-title');
     input.value = '';
     hideSuggestions();
     // The menu stays shut after an add, so the next tap lands on the list and not on a suggestion;
     // typing again (or tapping the field) brings it back.
+    var same = function (i) {
+      return !i.checkedAt && i.title.toLowerCase() === title.toLowerCase() && i.categoryIds.indexOf(listId) >= 0;
+    };
+    // Already on this list: the server changes nothing, so point at the one that is there.
+    var there = items.filter(same)[0];
     send('POST', '/api/items', { title: title, categoryId: listId }).then(function (ok) {
-      if (!ok) { input.value = title; }
+      if (!ok) { input.value = title; return; }
+      var it = there || items.filter(same)[0];
+      var c = it && document.querySelector('#open .card[data-id="' + it.id + '"]');
+      if (!c) { return; }
+      // A long list: the new one (or the one already there) is scrolled into sight above the field.
+      bringIntoSight(c);
+      if (there) {
+        c.classList.remove('again');
+        void c.offsetWidth;
+        c.classList.add('again');
+        c.addEventListener('animationend', function () { c.classList.remove('again'); }, { once: true });
+      }
     });
   }
 

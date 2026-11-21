@@ -818,6 +818,12 @@ a { color: var(--gold-ink); }
 .viewer.closing, .toast.closing { animation: cart-fade 160ms ease-in reverse forwards; }
 @keyframes cart-fade { from { opacity: 0; } }
 @keyframes cart-zoom { from { transform: scale(.94); } }
+/* Added again while already on the list: the card that is there lights up twice. */
+.card.again { animation: cart-again 1100ms ease-out; }
+@keyframes cart-again {
+    0%, 50%, 100% { border-color: var(--glass-edge); }
+    20%, 70% { border-color: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent); }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
