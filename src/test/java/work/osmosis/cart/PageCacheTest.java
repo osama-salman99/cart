@@ -40,7 +40,7 @@ class PageCacheTest {
         for (String page : new String[] {"/", "/index.html"}) {
             mvc.perform(get(page).cookie(owner).accept(MediaType.TEXT_HTML, MediaType.ALL))
                     .andExpect(status().isOk())
-                    .andExpect(header().string("Cache-Control", "no-cache"));
+                    .andExpect(header().string("Cache-Control", "private, no-cache"));
         }
         // With the release in the address, the page's stylesheets are kept by the phone (never by Cloudflare).
         for (String file : new String[] {"/app.css?v=v9", "/brand.css?v=v9", "/palette.css?v=v9", "/favicon.svg?v=v9"}) {
@@ -73,6 +73,16 @@ class PageCacheTest {
                     .andExpect(status().is3xxRedirection())
                     .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")))
                     .andExpect(header().string("Cache-Control", Matchers.not(Matchers.containsString("max-age=31536000"))));
+        }
+    }
+
+    /** The sign-in's redirect is for a signed-out visitor: never kept by anyone, or a phone could open it again. */
+    @Test
+    void theSignInRedirectIsNeverStored() throws Exception {
+        for (String page : new String[] {"/", "/index.html"}) {
+            mvc.perform(get(page).accept(MediaType.TEXT_HTML, MediaType.ALL))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")));
         }
     }
 }

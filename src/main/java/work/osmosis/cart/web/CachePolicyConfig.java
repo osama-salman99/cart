@@ -56,6 +56,9 @@ class CachePolicyConfig {
     /** Kept by the phone for a year, as the address changes with every release. */
     static final String KEEP = "private, max-age=31536000, immutable";
 
+    /** The page: checked with the server before reuse, and kept by the phone only, never by Cloudflare. */
+    static final String PAGE = "private, no-cache";
+
     /** Headers that decide storability, and which nothing downstream may change on these paths. */
     private static final Set<String> PINNED = Set.of("cache-control", "pragma", "expires");
 
@@ -82,8 +85,8 @@ class CachePolicyConfig {
                 chain.doFilter(request, response);
                 return;
             }
-            response.setHeader(HttpHeaders.CACHE_CONTROL, versioned ? KEEP : "no-cache");
-            chain.doFilter(request, new PinnedCacheHeaders(response, versioned));
+            response.setHeader(HttpHeaders.CACHE_CONTROL, versioned ? KEEP : PAGE);
+            chain.doFilter(request, new PinnedCacheHeaders(response));
         }
     }
 
@@ -94,15 +97,12 @@ class CachePolicyConfig {
      * and the page would never get the file again until the next release.
      */
     private static class PinnedCacheHeaders extends HttpServletResponseWrapper {
-        private final boolean kept;
-
-        PinnedCacheHeaders(HttpServletResponse response, boolean kept) {
+        PinnedCacheHeaders(HttpServletResponse response) {
             super(response);
-            this.kept = kept;
         }
 
         private void unlessSent(int status) {
-            if (kept && status != SC_OK && status != SC_NOT_MODIFIED) {
+            if (status != SC_OK && status != SC_NOT_MODIFIED) {
                 ((HttpServletResponse) getResponse()).setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
             }
         }
