@@ -8,6 +8,9 @@
 <meta name="color-scheme" content="light dark">
 <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
 <style>html{background:#0B1214}@media (prefers-color-scheme: light){html{background:#EEF6F7}}</style>
+<!-- The lists are asked for first, while the opening script and the stylesheets are still on their way. The start-up
+     code below takes this answer (same options as its own call, so signing out still shows as a redirect). -->
+<script>try { window.__boot = fetch('/api/cart', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
 <!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
 <script src="https://example.test/osmosis-start.js?2"></script>
 <script>
@@ -147,10 +150,12 @@
   var SIGNED_OUT = 'Signed out. Sign in again to keep going.';
   var UNREACHABLE = 'Can\u2019t reach Cart right now. Check the connection and try again.';
   var DOWN = 'Cart isn\u2019t answering right now. Try again in a moment.';
-  function call(path, options) {
+  // started: a request already on its way for the same thing (the one in <head>); a lost one is asked again.
+  function call(path, options, started) {
     options.credentials = 'same-origin';
     options.redirect = 'manual';
-    return fetch(path, options)
+    var go = function () { return fetch(path, options); };
+    return (started ? started.catch(go) : go())
       .catch(function () { throw new Error(UNREACHABLE); })
       .then(function (r) {
         if (r.type === 'opaqueredirect' || r.status === 401) { throw new Error(SIGNED_OUT); }
@@ -201,7 +206,9 @@
   }
 
   function load() {
-    return call('/api/cart', { cache: 'no-store' })
+    var early = window.__boot;
+    window.__boot = null;
+    return call('/api/cart', { cache: 'no-store' }, early && typeof early.then === 'function' ? early : null)
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the lists (' + r.status + ').')); })
       .then(function (data) {
         problem(null);
