@@ -188,7 +188,9 @@
       if (r.status === 403) { throw new Error('You can look at these lists but not change them.'); }
       if (!r.ok) {
         return r.json().catch(function () { return {}; }).then(function (e) {
-          throw new Error(e.message || 'That did not save (' + r.status + ').');
+          var err = new Error(e.message || 'That did not save (' + r.status + ').');
+          err.status = r.status;
+          throw err;
         });
       }
       return r.json();
@@ -1213,7 +1215,20 @@
     gone = null;
     clearTimeout(g.timer);
     hideToast();
-    send('DELETE', '/api/items/' + g.item.id);
+    // A delete that did not go through puts the item back where it was, so it never looks deleted when it is not.
+    // Already gone on the server (deleted elsewhere) is what was wanted: just show the lists as they are.
+    request('DELETE', '/api/items/' + g.item.id).then(function (data) {
+      problem(null);
+      take(data);
+      render();
+    }).catch(function (e) {
+      if (e.status === 404) { load(); return; }
+      problem(e.message);
+      if (!items.some(function (m) { return m.id === g.item.id; })) {
+        items.splice(Math.min(g.at, items.length), 0, g.item);
+        render();
+      }
+    });
   }
   $('undo').addEventListener('click', function () {
     if (!gone) { return; }
