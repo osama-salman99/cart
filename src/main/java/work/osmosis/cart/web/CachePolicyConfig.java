@@ -47,8 +47,11 @@ class CachePolicyConfig {
         return "/".equals(path) || "/index.html".equals(path);
     }
 
-    /** The page's own stylesheets, which it asks for with the release in the address. */
-    private static final Set<String> VERSIONED = Set.of("/app.css", "/brand.css", "/palette.css");
+    /**
+     * The page's own stylesheets, which it asks for with the release in the address, and the favicon, which the tab
+     * icon and the header logo's stencil both ask for at one such address, so an opening fetches it once at most.
+     */
+    private static final Set<String> VERSIONED = Set.of("/app.css", "/brand.css", "/palette.css", "/favicon.svg");
 
     /** Kept by the phone for a year, as the address changes with every release. */
     static final String KEEP = "private, max-age=31536000, immutable";
