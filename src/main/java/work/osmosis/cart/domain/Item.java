@@ -1,5 +1,7 @@
 package work.osmosis.cart.domain;
 
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -34,8 +36,9 @@ public class Item {
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
-    /** The lists it is on besides its first. */
+    /** The lists it is on besides its first. Read for every item loaded in one query, not one query per item. */
     @ManyToMany(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @JoinTable(name = "item_also_on", joinColumns = @JoinColumn(name = "item_id"),
             inverseJoinColumns = @JoinColumn(name = "category_id"))
     private Set<Category> alsoOn = new LinkedHashSet<>();
