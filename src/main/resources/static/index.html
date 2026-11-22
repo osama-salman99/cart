@@ -680,6 +680,15 @@
   }
 
   // ── Drawing ──
+  // An empty list: a mark, two or three words, and at most one short line on what to do. A finished list reads as done.
+  function empty(kind, title, line, list) {
+    var e = el('div', 'empty ' + kind + (list ? ' c-' + list.colour : ''));
+    e.appendChild(el('span', 'mark'));
+    e.appendChild(el('b', null, title));
+    if (line) { e.appendChild(el('span', 'line', line)); }
+    return e;
+  }
+
   function head(text, list) {
     var h = el('div', 'head' + (list ? ' c-' + list.colour : ''));
     h.appendChild(el('h2', null, text));
@@ -708,14 +717,16 @@
       mine.forEach(function (i) { box.appendChild(card(i, false, g)); });
       if (!mine.length) {
         // The add field sits in the top bar on a computer but at the bottom of a phone's screen.
-        var where = desk && desk.matches ? 'above' : 'at the bottom';
-        box.appendChild(el('div', 'empty', boughtIn(g.id).length ? 'All bought. Add the next thing ' + where + ', or tap one below to buy it again.' : 'Nothing yet. Add the first thing ' + where + '.'));
+        var where = desk && desk.matches ? 'above' : 'below';
+        box.appendChild(boughtIn(g.id).length
+          ? empty('done', 'All bought', l ? 'Tap one below to buy again' : null, g)
+          : empty('new', 'Nothing yet', l ? 'Add the first thing ' + where : null, g));
       }
       openBox.appendChild(box);
     });
     if (!l && !groups.length) {
       openBox.appendChild(head('To buy'));
-      openBox.appendChild(el('div', 'empty', 'Everything is bought. Nice.'));
+      openBox.appendChild(empty('done', 'All bought', null));
     }
     if (l) { renderShelf(l, openBox); }
 

@@ -460,7 +460,17 @@ body > .dock.bare::before { top: 52px; }
 .tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
 .btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
 
-.empty { color: var(--soft); font-weight: 300; padding: 8px 0; }
+/* An empty list: a round mark in the list's colour (a tick when all is bought, a plus when nothing is there yet),
+   a short title and at most one short line. */
+.empty { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 10px 0; color: var(--text); }
+.empty .mark { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--c-ink, var(--gold-ink)) 16%, transparent); }
+.empty.done .mark::after { content: ''; width: 12px; height: 6px; border-left: 2.5px solid var(--c-ink, var(--gold-ink));
+  border-bottom: 2.5px solid var(--c-ink, var(--gold-ink)); transform: translateY(-2px) rotate(-45deg); }
+.empty.new .mark::after { content: '+'; color: var(--c-ink, var(--gold-ink)); font-size: 22px; font-weight: 300; line-height: 1; }
+.empty b { font-weight: 800; font-size: 16px; }
+.empty .line { grid-column: 2; color: var(--soft); font-size: 13px; font-weight: 300; }
+.empty:not(:has(.line)) .mark { grid-row: auto; }
 
 a { color: var(--gold-ink); }
 
