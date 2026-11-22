@@ -212,6 +212,8 @@ h2::before {
     color: color-mix(in srgb, var(--ember) 65%, var(--text));
     font-size: 14px;
 }
+/* It fades in where it appears (a fade is fine with reduced motion too); the list keeps its place under it. */
+.notice:not([hidden]) { animation: cart-fade 200ms ease-out; }
 /* Signed out: the message carries its own way back in. */
 .notice:has(.signin) { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
 .notice .signin { margin-left: auto; flex: none; min-height: 44px; }

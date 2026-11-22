@@ -233,6 +233,9 @@
 
   function problem(text) {
     var el = $('problem');
+    // The strip sits in the bar above the list, so coming or going it would move every card under a finger:
+    // the list scrolls by the same amount instead, and what is on screen stays where it was.
+    var pages = $('pages'), top = pages.getBoundingClientRect().top;
     el.hidden = !text;
     el.textContent = text || '';
     // A home-screen app has no reload button: the way back to the sign-in page is right here.
@@ -246,6 +249,8 @@
     }
     $('field').classList.toggle('fail', !!text);
     if (text) { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
+    var moved = pages.getBoundingClientRect().top - top;
+    if (moved) { pages.scrollTop += moved; }
   }
 
   function el(tag, cls, text) {
