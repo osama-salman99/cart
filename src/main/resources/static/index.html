@@ -211,13 +211,32 @@
     return call('/api/cart', { cache: 'no-store' }, early && typeof early.then === 'function' ? early : null)
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Could not load the lists (' + r.status + ').')); })
       .then(function (data) {
+        retryIn = 0;
+        clearTimeout(retryTimer);
         problem(null);
         // Coming back to the app reloads the lists; an unchanged answer keeps the page as drawn, so nothing flickers.
         if (JSON.stringify(data) === lastAnswer) { return; }
         take(data);
         render();
       })
-      .catch(function (e) { problem(e.message); });
+      .catch(function (e) {
+        problem(e.message);
+        if (e.message === UNREACHABLE || e.message === DOWN) { retryLater(); }
+      });
+  }
+
+  // No connection, or Cart not answering: ask again by itself, after 1 s, then 2, 4… up to every 30 s, while the
+  // app is on screen, so the message goes away once things work again without a tap. Not while typing or carrying.
+  var retryIn = 0, retryTimer = null;
+  function retryLater() {
+    clearTimeout(retryTimer);
+    retryIn = Math.min(30000, retryIn ? retryIn * 2 : 1000);
+    retryTimer = setTimeout(function () {
+      if (document.visibilityState !== 'visible') { return; }   // coming back asks again anyway
+      var active = document.activeElement;
+      if (drag || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))) { retryLater(); return; }
+      load();
+    }, retryIn);
   }
 
   var lastAnswer = null;   // the server's last answer, as text
