@@ -862,7 +862,13 @@
         if (!first && !c.closest('.ghost')) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 220, easing: 'ease-out' }); }
         return;
       }
-      if (still.matches) { return; }
+      // Reduced motion: nothing slides, but an item that went to Bought or back, or a card that opened, fades in
+      // where it now is, so the change is still seen rather than cut.
+      if (still.matches) {
+        var changed = !before[k[0]] || (c.classList.contains('card') && Math.abs(r.height - was.h) > 1);
+        if (changed) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 200, easing: 'ease-out' }); }
+        return;
+      }
       var by = was.top - r.top;
       var isDropped = dropped && dropped.key === c.dataset.key;
       var grew = c.classList.contains('card') && r.height > was.h + 1 ? r.height - was.h : 0;
