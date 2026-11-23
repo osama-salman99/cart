@@ -388,6 +388,7 @@
       var input = el('input', 'tabinput');
       input.maxLength = 60;
       input.placeholder = 'New list…';
+      input.enterKeyHint = 'done';
       input.setAttribute('aria-label', 'Name of the new list');
       if (drafts['new']) { input.value = drafts['new']; }
       var done = false;
@@ -412,6 +413,7 @@
         } else { render(); }
       }
       input.addEventListener('keydown', function (e) {
+        if (e.isComposing) { return; }
         if (e.key === 'Enter') { e.preventDefault(); finish(true); }
         if (e.key === 'Escape') { finish(false); }
       });
@@ -636,6 +638,7 @@
     var input = el('input', 'input ' + cls);
     input.value = drafts[key] != null ? drafts[key] : value;
     input.maxLength = 200;
+    input.enterKeyHint = 'done';
     input.setAttribute('aria-label', 'Name');
     var finished = false;
     function finish(keep) {
@@ -656,6 +659,7 @@
       } else { render(); }
     }
     input.addEventListener('keydown', function (e) {
+      if (e.isComposing) { return; }
       if (e.key === 'Enter') { e.preventDefault(); finish(true); }
       if (e.key === 'Escape') { finish(false); }
     });
