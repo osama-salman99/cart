@@ -865,3 +865,40 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     animation: ghost 1.6s linear infinite; }
 @keyframes ghost { to { transform: translateX(66.667%); } }
 @media (prefers-reduced-motion: reduce) { i.g::after { animation: none; } }
+
+/* ── Tablets and computers: the page uses the width instead of one phone column in the middle ──
+   By width only, never by how the screen is turned. Under 720px nothing here applies: the phone looks as it always did.
+   From 720px what is still to buy is on the left and Bought (with the list's settings) beside it; from 1120px what is
+   still to buy takes two columns of its own (in All, the lists side by side; in one list, Buy again beside it). The
+   whole page still scrolls as one: nothing sticks to the side. */
+.side { display: contents; }
+@media (min-width: 720px) {
+    .wrap { max-width: 1100px; }
+    #pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; align-content: start; }
+    #open { grid-column: 1; }
+    .side { display: block; grid-column: 2; }
+    /* The add field and the lists stay over the page's column, not across the whole window: the add field above what it
+       adds to, the lists starting at the column's left edge. */
+    .dock .addbox { margin: 0; max-width: calc((100% - 24px) / 2); }
+    body > .dock {
+        padding-left: max(calc(16px + env(safe-area-inset-left)), calc((100% - 1100px) / 2 + 16px));
+        padding-right: max(calc(16px + env(safe-area-inset-right)), calc((100% - 1100px) / 2 + 16px));
+    }
+}
+@media (min-width: 1120px) {
+    .wrap { max-width: 1440px; }
+    #pages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #open { grid-column: 1 / span 2; column-count: 2; column-gap: 24px; }
+    .side { grid-column: 3; }
+    /* A list and its name stay together in one column. A name's space above is padding, not margin: a column's top
+       would swallow a margin, and the second column's first name would sit higher than the first's. */
+    #open .list, #open .shelf { break-inside: avoid; }
+    #open .head { break-inside: avoid; break-after: avoid; margin-top: 0; padding-top: 26px; }
+    /* In columns Chrome lets a card's glow leak past "clip" as a faint band at the top of the page; "hidden" holds it in. */
+    #open .card { overflow: hidden; }
+    .dock .addbox { max-width: calc((100% - 48px) / 3); }
+    body > .dock {
+        padding-left: max(calc(16px + env(safe-area-inset-left)), calc((100% - 1440px) / 2 + 16px));
+        padding-right: max(calc(16px + env(safe-area-inset-right)), calc((100% - 1440px) / 2 + 16px));
+    }
+}

@@ -86,8 +86,11 @@
         <div class="list"><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:120px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:150px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:100px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:160px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:130px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:170px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:115px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:145px;--h:14px"></i></div></article></div>
       </div>
     </div>
-    <div id="bought"></div>
-    <div id="listtools" class="listtools"></div>
+    <!-- On a tablet or computer, Bought and the list's settings sit in the column beside what is still to buy. -->
+    <div class="side">
+      <div id="bought"></div>
+      <div id="listtools" class="listtools"></div>
+    </div>
   </div>
 </div>
 
@@ -123,6 +126,9 @@
 
   var csrf = null;
   var lists = [], palette = [];
+  // From 720px wide Bought sits beside the list instead of below it; the empty list's hint says where to look.
+  var wide = window.matchMedia('(min-width: 720px)');
+  if (wide.addEventListener) { wide.addEventListener('change', function () { if (lists.length) { render(); } }); }
   var items = [];
   // Which list is shown ("all" or a list's id), which cards are opened up, which name is being
   // renamed, whose note is being written: all kept across redraws. Every visit starts on All.
@@ -757,7 +763,7 @@
         // The add field sits in the top bar on a computer but at the bottom of a phone's screen.
         var where = desk && desk.matches ? 'above' : 'below';
         box.appendChild(boughtIn(g.id).length
-          ? empty('done', 'All bought', l ? 'Tap one below to buy again' : null, g)
+          ? empty('done', 'All bought', l ? (wide.matches ? 'Tap one in Bought to buy again' : 'Tap one below to buy again') : null, g)
           : empty('new', 'Nothing yet', l ? 'Add the first thing ' + where : null, g));
       }
       openBox.appendChild(box);
@@ -881,7 +887,7 @@
     var at = {};
     tracked().forEach(function (k) {
       var r = k[1].getBoundingClientRect();
-      at[k[0]] = { top: r.top, h: r.height };
+      at[k[0]] = { top: r.top, left: r.left, h: r.height };
       // An item ticked off is drawn under Bought with a new key: found again by its id, it glides there.
       if (k[1].dataset.id) { at['#' + k[1].dataset.id] = at[k[0]]; }
     });
@@ -908,12 +914,14 @@
         return;
       }
       var by = was.top - r.top;
+      // On a wide screen Bought is the column beside the list, so an item ticked off also moves sideways.
+      var bx = Math.abs(was.left - r.left) < 1 ? 0 : was.left - r.left;
       var isDropped = dropped && dropped.key === c.dataset.key;
       var grew = c.classList.contains('card') && r.height > was.h + 1 ? r.height - was.h : 0;
-      if (Math.abs(by) < 1 && !isDropped && !grew) { return; }
+      if (Math.abs(by) < 1 && !bx && !isDropped && !grew) { return; }
       // Far jumps (into a long Bought list) would streak across the screen; those only fade in.
       if (Math.abs(by) > window.innerHeight) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 300 }); return; }
-      var from = { transform: 'translateY(' + by + 'px)' };
+      var from = { transform: bx ? 'translate(' + bx + 'px, ' + by + 'px)' : 'translateY(' + by + 'px)' };
       var to = { transform: 'none' };
       if (grew) {
         var round = getComputedStyle(c).borderRadius;
