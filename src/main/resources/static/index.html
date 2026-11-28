@@ -443,6 +443,8 @@
     items.forEach(function (m) { if (m.id === id) { before = m.checkedAt; m.checkedAt = at; } });
     var n = (ticking[id] ? ticking[id].n : 0) + 1;
     ticking[id] = { at: at, n: n };
+    // Ticked off (or put back) is the card dealt with: it moves closed, not with its lists and buttons still out.
+    delete open[id];
     if (bought) { stayAwake(); }
     render();
     send('PATCH', '/api/items/' + id, { checked: bought }).then(function (ok) {
