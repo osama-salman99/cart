@@ -156,6 +156,7 @@
   var SIGNED_OUT = 'Signed out. Sign in again to keep going.';
   var UNREACHABLE = 'Can\u2019t reach Cart right now. Check the connection and try again.';
   var DOWN = 'Cart isn\u2019t answering right now. Try again in a moment.';
+  var KEPT = 'No connection. Your ticks are kept and sent once Cart answers.';
   // started: a request already on its way for the same thing (the one in <head>); a lost one is asked again.
   function call(path, options, started) {
     options.credentials = 'same-origin';
@@ -232,10 +233,10 @@
         // Coming back to the app reloads the lists; an unchanged answer keeps the page as drawn, so nothing flickers.
         var waitOpening = drewKept;
         drewKept = false;
-        if (JSON.stringify(data) === lastAnswer) { return; }
+        if (JSON.stringify(data) === lastAnswer) { sendWaiting(); return; }
         // Opened with last time's lists on screen: anything that changed since slides into place once the opening has
         // set the page down, never while its parts are still springing in.
-        var draw = function () { take(data); render(); };
+        var draw = function () { take(data); render(); sendWaiting(); };
         if (waitOpening && window.osmosisStartDone) { return window.osmosisStartDone.then(draw); }
         draw();
       })
@@ -298,6 +299,8 @@
 
   function problem(text) {
     var el = $('problem');
+    // Ticks made without a connection are kept, so there is nothing to try again: say they will be sent.
+    if ((text === UNREACHABLE || text === DOWN) && waiting && Object.keys(waiting).length) { text = KEPT; }
     // The strip sits in the bar above the list, so coming or going it would move every card under a finger:
     // the list scrolls by the same amount instead, and what is on screen stays where it was.
     var pages = $('pages'), top = pages.getBoundingClientRect().top;
@@ -447,13 +450,70 @@
     delete open[id];
     if (bought) { stayAwake(); }
     render();
-    send('PATCH', '/api/items/' + id, { checked: bought }).then(function (ok) {
+    request('PATCH', '/api/items/' + id, { checked: bought }).then(function (data) {
+      if (ticking[id] && ticking[id].n === n) { delete ticking[id]; drop(id); }
+      problem(null);
+      take(data, true);
+      render();
+    }, function (e) {
       if (!ticking[id] || ticking[id].n !== n) { return; }
-      delete ticking[id];
-      if (!ok) {
-        items.forEach(function (m) { if (m.id === id) { m.checkedAt = before; } });
-        render();
+      // No signal (a shop's basement): the tick stays where the finger put it and is sent once Cart answers again.
+      if (e.message === UNREACHABLE || e.message === DOWN) {
+        waiting[id] = { at: at };
+        keepWaiting();
+        problem(e.message);
+        retryLater();
+        return;
       }
+      delete ticking[id];
+      drop(id);
+      problem(e.message);
+      items.forEach(function (m) { if (m.id === id) { m.checkedAt = before; } });
+      render();
+    });
+  }
+
+  // Ticks Cart hasn't heard about yet because it couldn't be reached: id -> { at: the checkedAt shown }. Kept on this
+  // phone, so closing the app in the shop loses none; shown as ticked until sent, one at a time, once Cart answers.
+  var WAITING = 'cart-waiting-ticks';
+  var waiting = {};
+  try { waiting = JSON.parse(localStorage.getItem(WAITING) || '{}') || {}; } catch (e) { waiting = {}; }
+  Object.keys(waiting).forEach(function (id) { ticking[id] = { at: waiting[id].at, n: 0 }; });
+  function keepWaiting() {
+    try {
+      if (Object.keys(waiting).length) { localStorage.setItem(WAITING, JSON.stringify(waiting)); } else { localStorage.removeItem(WAITING); }
+    } catch (e) {}
+  }
+  function drop(id) {
+    if (waiting[id]) { delete waiting[id]; keepWaiting(); }
+  }
+  var sending = false;
+  function sendWaiting() {
+    var ids = Object.keys(waiting);
+    if (!ids.length || sending) { return; }
+    sending = true;
+    var id = ids[0], w = waiting[id];
+    request('PATCH', '/api/items/' + id, { checked: !!w.at }).then(function (data) {
+      sending = false;
+      if (waiting[id] === w) {
+        delete waiting[id];
+        keepWaiting();
+        if (ticking[id] && ticking[id].at === w.at) { delete ticking[id]; }
+      }
+      problem(null);
+      take(data, true);
+      render();
+      sendWaiting();
+    }, function (e) {
+      sending = false;
+      if (e.message === UNREACHABLE || e.message === DOWN || e.message === SIGNED_OUT) { problem(e.message); retryLater(); return; }
+      // Refused (deleted on another device meanwhile): let it go and show the lists as the server has them.
+      if (waiting[id] === w) {
+        delete waiting[id];
+        keepWaiting();
+        if (ticking[id] && ticking[id].at === w.at) { delete ticking[id]; }
+      }
+      load();
     });
   }
 
