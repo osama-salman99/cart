@@ -441,13 +441,18 @@
   // ── Items ──
   // inList: the list it is drawn under (it takes that list's colour); none for Bought.
   // Ticking moves the card at once and saves behind it; if the save fails it moves back and says why.
+  // Closes every opened copy of one item (on All it has a card under each of its lists).
+  function shut(id) {
+    Object.keys(open).forEach(function (k) { if (k.split(':').pop() === String(id)) { delete open[k]; } });
+  }
+
   function tick(id, bought) {
     var before = null, at = bought ? new Date().toISOString() : null;
     items.forEach(function (m) { if (m.id === id) { before = m.checkedAt; m.checkedAt = at; } });
     var n = (ticking[id] ? ticking[id].n : 0) + 1;
     ticking[id] = { at: at, n: n };
     // Ticked off (or put back) is the card dealt with: it moves closed, not with its lists and buttons still out.
-    delete open[id];
+    shut(id);
     if (bought) { stayAwake(); }
     render();
     request('PATCH', '/api/items/' + id, { checked: bought }).then(function (data) {
@@ -544,10 +549,12 @@
 
   function card(i, bought, inList) {
     var list = inList || current() || listsOf(i)[0] || { colour: 'lime', name: '' };
-    var c = el('article', 'card c-' + list.colour + (open[i.id] ? ' open' : '') + (bought ? ' bought' : ''));
+    // An item on two lists is drawn twice in "All"; the key tells the two cards apart, so a tap opens
+    // (or renames, or notes) only the copy tapped.
+    var key = (inList ? inList.id + ':' : '') + i.id;
+    var c = el('article', 'card c-' + list.colour + (open[key] ? ' open' : '') + (bought ? ' bought' : ''));
     c.dataset.id = i.id;
-    // An item on two lists is drawn twice in "All"; the key tells the two cards apart.
-    c.dataset.key = (inList ? inList.id + ':' : '') + i.id;
+    c.dataset.key = key;
     if (!bought) { c.dataset.group = tab === 'all' ? list.id : 'one'; }
     var row = el('div', 'row');
     var tk = button('tick' + (bought ? ' on' : ''), '', bought ? 'Put back on the list' : 'Bought', function () { tick(i.id, !bought); });
@@ -558,10 +565,10 @@
     row.appendChild(tk);
 
     var grow = el('div', 'grow');
-    if (renaming === i.id) {
+    if (renaming === key) {
       grow.appendChild(renameInput(i.title, function (title) {
         return send('PATCH', '/api/items/' + i.id, { title: title });
-      }, 'title edit', null, 'item:' + i.id, function () { renaming = i.id; }));
+      }, 'title edit', null, 'item:' + i.id, function () { renaming = key; }));
     } else {
       var title = el('div', 'title', i.title);
       // A note or a photo shows only as a tiny mark; both open up on a tap.
@@ -580,21 +587,21 @@
       }
     }
     grow.addEventListener('click', function () {
-      if (renaming === i.id) { return; }
-      open[i.id] = !open[i.id];
+      if (renaming === key) { return; }
+      open[key] = !open[key];
       render();
     });
     row.appendChild(grow);
     c.appendChild(row);
-    if (open[i.id]) { c.appendChild(detail(i)); }
+    if (open[key]) { c.appendChild(detail(i, key)); }
     return c;
   }
 
-  function detail(i) {
+  function detail(i, key) {
     var d = el('div', 'detail');
 
     // A note reads as plain text, links and all; it turns into a box only while being written.
-    if (noting === i.id) {
+    if (noting === key) {
       var note = el('textarea', 'note');
       note.value = i.note || '';
       note.placeholder = 'Note…';
@@ -650,18 +657,18 @@
 
     var tools = el('div', 'tools');
     tools.appendChild(button('btn', 'Rename', null, function () {
-      renaming = i.id;
+      renaming = key;
       render();
       // Focused here, still inside the tap: a phone only opens its keyboard for a field focused
       // by the tap itself, not by a timer afterwards.
-      var field = document.querySelector('.card .title.edit');
+      var field = document.querySelector('.card[data-key="' + key + '"] .title.edit');
       if (field) { field.focus(); field.select(); }
     }));
     tools.appendChild(button('btn', i.note ? 'Edit note' : 'Add note', null, function () {
-      noting = i.id;
+      noting = key;
       render();
       // As with Rename: focused inside the tap so the keyboard opens, the cursor at the end.
-      var field = document.querySelector('.card textarea.note');
+      var field = document.querySelector('.card[data-key="' + key + '"] textarea.note');
       if (field) { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }
     }));
     tools.appendChild(button('btn danger', 'Delete', null, function () {
@@ -1330,7 +1337,7 @@
     if (at < 0) { return; }
     csrfToken().catch(function () {});
     var item = items.splice(at, 1)[0];
-    delete open[id];
+    shut(id);
     gone = { item: item, at: at, timer: setTimeout(flushDelete, 5000) };
     $('toast-what').textContent = 'Deleted ' + item.title;
     ++toastShown;
