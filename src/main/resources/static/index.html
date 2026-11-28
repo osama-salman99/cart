@@ -588,7 +588,10 @@
     }
     grow.addEventListener('click', function () {
       if (renaming === key) { return; }
-      open[key] = !open[key];
+      // One card open at a time: opening this one closes whichever was open before.
+      var was = open[key];
+      open = {};
+      if (!was) { open[key] = true; }
       render();
     });
     row.appendChild(grow);
