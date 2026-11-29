@@ -859,16 +859,45 @@
       bh.querySelector('h2').appendChild(el('span', 'n', String(done.length)));
       boughtBox.appendChild(bh);
       var list = el('div', 'list');
-      done.forEach(function (i, n) {
-        var c = card(i, true);
-        c.style.setProperty('--fade', Math.max(0.35, Math.pow(0.93, n)).toFixed(2));
-        list.appendChild(c);
-      });
+      // While the app opens only the first rows of a long history are drawn: the rest sit far below the screen, and
+      // drawing them made the opening measure hundreds of rows nobody sees yet. They follow once it has settled.
+      var shown = opened ? done : done.slice(0, BOUGHT_FIRST);
+      shown.forEach(function (i, n) { list.appendChild(boughtCard(i, n)); });
       boughtBox.appendChild(list);
-    }
+      rest = shown.length < done.length ? { list: list, items: done, from: shown.length } : null;
+    } else { rest = null; }
 
     renderListTools(l);
     glide(before);
+  }
+
+  // Enough rows to fill the tallest screen (Bought is a column of its own on a wide one); a row is at least 44px.
+  var BOUGHT_FIRST = Math.max(20, Math.ceil(window.innerHeight / 44) + 2);
+  var opened = !window.osmosisStartDone;   // the shared opening has set the page down
+  var rest = null;                         // Bought rows held back while it opened
+  function boughtCard(i, n) {
+    var c = card(i, true);
+    c.style.setProperty('--fade', Math.max(0.35, Math.pow(0.93, n)).toFixed(2));
+    return c;
+  }
+  // The held rows go in below the screen, a few at a time in quiet moments, so nothing on it moves and no long
+  // pause lands on the first taps. A redraw meanwhile (a tap, a fresh answer) draws them all and ends this.
+  function drawRest() {
+    var r = rest;
+    if (!r) { return; }
+    if (!r.list.isConnected) { rest = null; return; }
+    var later = window.requestIdleCallback || function (f) { return setTimeout(f, 16); };
+    later(function () {
+      if (rest !== r) { return; }
+      var frag = document.createDocumentFragment(), stop = Math.min(r.items.length, r.from + 60);
+      for (; r.from < stop; r.from++) { frag.appendChild(boughtCard(r.items[r.from], r.from)); }
+      r.list.appendChild(frag);
+      if (r.from >= r.items.length) { rest = null; return; }
+      drawRest();
+    });
+  }
+  if (!opened) {
+    window.osmosisStartDone.then(function () { opened = true; drawRest(); });
   }
 
   // Buy again: the things this list is bought most (twice or more), most often first, as buttons above Bought.
