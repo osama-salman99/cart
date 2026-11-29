@@ -861,7 +861,8 @@
       var list = el('div', 'list');
       // While the app opens only the first rows of a long history are drawn: the rest sit far below the screen, and
       // drawing them made the opening measure hundreds of rows nobody sees yet. They follow once it has settled.
-      var shown = opened ? done : done.slice(0, BOUGHT_FIRST);
+      // (All of them when the page reopens scrolled to a place of its own, further down than a screenful may reach.)
+      var shown = opened || keptTop ? done : done.slice(0, BOUGHT_FIRST);
       shown.forEach(function (i, n) { list.appendChild(boughtCard(i, n)); });
       boughtBox.appendChild(list);
       rest = shown.length < done.length ? { list: list, items: done, from: shown.length } : null;
@@ -1617,6 +1618,27 @@
     if (drag || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))) { return; }
     load();
   });
+
+  // Where All was scrolled to, kept for this visit (as Home Control does): when iOS drops the app in the background and
+  // loads it again, All opens where it was instead of back at the top. Only on All, which every opening starts on; held
+  // while the lists fill in (Bought's later rows too), until the first touch or 5 s.
+  var SCROLL_KEY = 'cart-scroll', keptTop = 0, scrollSave = 0;
+  try { var keptPlace = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null'); if (keptPlace && keptPlace.tab === 'all') { keptTop = +keptPlace.top || 0; } } catch (e) {}
+  if (keptTop && window.ResizeObserver) {
+    var holdPlace = new ResizeObserver(function () { if (keptTop && tab === 'all') { $('pages').scrollTop = keptTop; } });
+    Array.prototype.forEach.call($('pages').querySelectorAll('#open, #bought, #listtools'), function (c) { holdPlace.observe(c); });
+    var letGo = function () { keptTop = 0; holdPlace.disconnect(); };
+    $('pages').addEventListener('touchstart', letGo, { passive: true, once: true });
+    $('pages').addEventListener('wheel', letGo, { passive: true, once: true });
+    setTimeout(letGo, 5000);
+  }
+  $('pages').addEventListener('scroll', function () {
+    if (scrollSave) { return; }
+    scrollSave = requestAnimationFrame(function () {
+      scrollSave = 0;
+      try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ tab: tab, top: Math.round($('pages').scrollTop) })); } catch (e) {}
+    });
+  }, { passive: true });
 
   drawKept();
   load();
