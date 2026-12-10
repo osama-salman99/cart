@@ -1,4 +1,4 @@
-# The lists a new Cart starts with (made-up examples):
+# Made-up lists for the tests, in the format a starter list uses:
 #
 #   ## List name | colour
 #   - Still to buy          + Bought before

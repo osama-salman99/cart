@@ -8,7 +8,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import work.osmosis.cart.domain.Category;
@@ -19,10 +20,15 @@ import work.osmosis.cart.domain.Setting;
 import work.osmosis.cart.domain.SettingRepository;
 
 /**
- * Fills a brand-new database with the lists Cart started with (starter-list.txt).
+ * Fills a brand-new database with the lists in the file {@code cart.starter-list} names (for example
+ * {@code file:/srv/cart/lists.txt}). Without one, a new database starts empty.
  *
  * <p>Runs once in the life of the database: the fact that it ran is remembered, so emptying the
  * lists later does not bring these back.
+ *
+ * <p>The file: {@code ## List name | colour} starts a list; {@code - Thing} is still to buy and
+ * {@code + Thing} was bought before; {@code ×3} after a name says how often it was bought and
+ * {@code | text} adds a note. Bought ones are listed most recent first.
  */
 @Component
 public class StarterList implements ApplicationRunner {
@@ -35,22 +41,27 @@ public class StarterList implements ApplicationRunner {
     private final CategoryRepository categories;
     private final ItemRepository items;
     private final SettingRepository settings;
+    private final ResourceLoader resources;
+    private final String location;
 
-    public StarterList(CategoryRepository categories, ItemRepository items, SettingRepository settings) {
+    public StarterList(CategoryRepository categories, ItemRepository items, SettingRepository settings,
+            ResourceLoader resources, @Value("${cart.starter-list:}") String location) {
         this.categories = categories;
         this.items = items;
         this.settings = settings;
+        this.resources = resources;
+        this.location = location;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) throws IOException {
-        if (settings.existsById(DONE)) {
+        if (location.isBlank() || settings.existsById(DONE)) {
             return;
         }
         if (categories.count() == 0) {
             String text;
-            try (InputStream in = new ClassPathResource("starter-list.txt").getInputStream()) {
+            try (InputStream in = resources.getResource(location).getInputStream()) {
                 text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             }
             add(text);

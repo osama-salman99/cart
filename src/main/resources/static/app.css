@@ -1,7 +1,6 @@
 /* ── Atmosphere ─────────────────────────────────────────────────────────────
-   The same room as example.test, the sign-in page and the other services: Manrope,
-   a field of drifting light, and glass floating on it. The light is this service's
-   own: Cart's pastel olive (C31, was bright blue), with the three lights beside it turned the same way so the field reads
+   Manrope, a field of drifting light, and glass floating on it. The light is Cart's
+   pastel olive, with the three lights beside it turned the same way so the field reads
    as light rather than a flat wash. It follows the phone: night when the system is
    dark, a pale blue morning when it is light, with the same glass and the same light. */
 :root {
@@ -9,7 +8,7 @@
     --night: #0B1214;
     --text: #F5F0E6;
     --soft: #ABA493;
-    --gold: var(--brand);   /* Cart's colour, and the only button that is lit (the name is shared with the fleet's stylesheets) */
+    --gold: var(--brand);   /* Cart's colour, and the only button that is lit */
     --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
     --amber: #EB9F7A;  /* warm apricot (was sea green) */
     --sun: #E8E3C2;    /* pale lime (was pale blue) */
@@ -99,7 +98,7 @@ body {
 }
 /* A home-screen app on iOS lays the page out 62pt short of the screen (812 of 874) and cuts off
    anything fixed or sized to the window there, which left a dark band at the bottom. 100vh is the real
-   height there, so the body, the glow and the page take that instead (as Care and Transport do), and
+   height there, so the body, the glow and the page take that instead, and
    the badge is lowered by the same difference. */
 @media (display-mode: standalone) {
     html { overflow: hidden; }
@@ -144,7 +143,7 @@ h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8
 }
 /* As an iPhone home-screen app, iOS 27 lays its own frosted blur over the top ~98pt of the screen,
    whatever the page draws there, and it blurred the name. Nothing on the page turns it off, so there
-   the bar starts 1.75rem lower and the blur only covers plain background (as Transport does).
+   the bar starts 1.75rem lower and the blur only covers plain background.
    Portrait only: landscape has no status bar to clear. */
 @media (display-mode: standalone) and (orientation: portrait) {
     .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
@@ -245,7 +244,7 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .keys .toast { display: none; }
 
-/* ── cards: the fleet's glass tile, lit from below by the label's own colour ── */
+/* ── cards: a glass tile, lit from below by the label's own colour ── */
 .list { display: grid; gap: 10px; position: relative; }
 /* Swiping an item left uncovers a round delete button behind it, as on the iPhone. */
 .card { touch-action: pan-y pinch-zoom; }
@@ -382,7 +381,7 @@ body > .dock.bare::before { top: 52px; }
     #pages { padding-bottom: calc(194px + env(safe-area-inset-bottom)); }
 }
 .dock .addbox { max-width: 728px; margin: 0 auto; }
-/* Add is a round button with a plus, as tall as the field beside it, as in Milestones. */
+/* Add is a round button with a plus, as tall as the field beside it. */
 .btn.round { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
 /* In the colour of the list it adds to. */
 .dock .btn.primary { background: var(--c, var(--gold)); border-color: color-mix(in srgb, var(--c, var(--gold)) 70%, #ffffff); }

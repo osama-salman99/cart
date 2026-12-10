@@ -29,9 +29,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * The owner can never be locked out: with osmosis-auth unreachable, the contract's owner cookie still
- * opens everything, and Care's calls (an owner cookie it makes itself, then Cart's own CSRF token) still
- * put things on the list. A guest, holding nothing anyone could confirm, is refused without a loop.
+ * The owner can never be locked out: with the sign-in service unreachable, the contract's owner cookie still
+ * opens everything, and another service's calls (an owner cookie it makes itself, then Cart's own CSRF token)
+ * still put things on the list. A guest, holding nothing anyone could confirm, is refused without a loop.
  */
 @SpringBootTest(properties = {
         "SSO_SIGNING_KEY=test-signing-key-0123456789",
@@ -73,9 +73,9 @@ class OwnerWithoutLookupTest {
         }
     }
 
-    /** Exactly what Care's CartClient sends: its owner cookie, the token from /api/csrf and its session. */
+    /** Exactly what another service sends: its owner cookie, the token from /api/csrf and its session. */
     @Test
-    void careStillPutsARunningLowProductOnTheList() throws Exception {
+    void anotherServiceStillPutsSomethingOnTheList() throws Exception {
         Cookie owner = cookie(OWNER_V1);
         MvcResult token = mvc.perform(get("/api/csrf").cookie(owner)).andExpect(status().isOk()).andReturn();
         MockHttpSession session = (MockHttpSession) token.getRequest().getSession(false);
@@ -85,12 +85,12 @@ class OwnerWithoutLookupTest {
 
         mvc.perform(get("/api/cart").cookie(owner).session(session)).andExpect(status().isOk());
         String made = mvc.perform(post("/api/categories").cookie(owner).session(session).header(header, value)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Care\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Errands\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        List<Number> care = JsonPath.read(made, "$.categories[?(@.name == 'Care')].id");
+        List<Number> errands = JsonPath.read(made, "$.categories[?(@.name == 'Errands')].id");
         mvc.perform(post("/api/items").cookie(owner).session(session).header(header, value)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Stamps\",\"categoryId\":" + care.get(0) + ",\"note\":\"Running low\"}"))
+                        .content("{\"title\":\"Stamps\",\"categoryId\":" + errands.get(0) + ",\"note\":\"Running low\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[?(@.title == 'Stamps' && @.note == 'Running low')]", hasSize(1)));
     }

@@ -11,8 +11,11 @@
 <!-- The lists are asked for first, while the opening script and the stylesheets are still on their way. The start-up
      code below takes this answer (same options as its own call, so signing out still shows as a redirect). -->
 <script>try { window.__boot = fetch('/api/cart', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
-<!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark. -->
-<script src="https://example.test/osmosis-start.js?2"></script>
+<!-- Opening from the home screen: the parts settle into place like iOS after unlocking; light mode fades up from dark.
+     This and the other shared scripts come from the site's main domain: this page's address without its first part
+     (cart.example.org loads them from example.org). The page works without them. -->
+<script>window.osmosisRoot = 'https://' + location.hostname.replace(/^[^.]+\./, '');
+document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>');</script>
 <script>
 /* In its first frame as a home-screen app, iOS reports no status bar (a top safe area of 0) and then
    moves the whole page down by it. The page keeps the height this phone reported last time and uses
@@ -116,8 +119,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="what" id="toast-what"></span><button class="btn undo" id="undo" type="button">Undo</button></div>
 
 <div id="osmosis-ver">@OSMOSIS_VERSION@</div>
-<script src="https://example.test/osmosis-badge.js"></script>
-<script src="https://example.test/osmosis-fit.js" defer></script>
+<script>document.write('<script src="' + osmosisRoot + '/osmosis-badge.js"><\/script>');
+(function () { var s = document.createElement('script'); s.src = osmosisRoot + '/osmosis-fit.js'; s.defer = true; document.head.appendChild(s); })();</script>
 <script>
   // iOS Safari only applies :active (the pressed look) once some touch listener exists.
   document.addEventListener('touchstart', function () {}, { passive: true });
@@ -1046,7 +1049,7 @@
   }
 
   // ── Holding an item picks it up ──
-  // As in Milestones: hold still on an item for a moment and it lifts; it then follows the finger
+  // Hold still on an item for a moment and it lifts; it then follows the finger
   // (or mouse), the others in its list make room, and letting go sets it down there. Moving before
   // it lifts is just a scroll. In "All" each item moves only within its own list. The list tabs
   // are put in order the same way, sideways.
@@ -1255,7 +1258,7 @@
     if (!still.matches) { box.animate([from, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }
   }
 
-  // Turning to another list is the fleet's tab switch: the old page's picture slides 24px towards
+  // Turning to another list: the old page's picture slides 24px towards
   // where the finger went (dir 1: to the left, for the next list) and fades, while the new list's
   // picture slides in 24px from the other side. Only pictures move (a view transition); the top bar,
   // the tabs and the version tag stay still. After a swipe the old picture starts where the finger

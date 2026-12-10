@@ -2,12 +2,12 @@
 
 The lists of things to buy: Groceries, Apartment, Gifts, and any others you start.
 
-Page: https://cart.example.test (behind the example.test sign-in).
+It runs at `cart.<your domain>`, behind the sign-in of [auth-core](https://github.com/osama-salman99/auth-core).
 
-Who may do what: the owner everything; anyone else only what osmosis-auth gives them. Any `cart:`
+Who may do what: the owner everything; anyone else only what the sign-in service gives them. Any `cart:`
 privilege opens the page; `cart:view` reads the lists and their photos, `cart:edit` makes every change.
-Someone holding no `cart:` privilege sees a "no access" page. The manifest and icons stay public. Care
-adds to the lists as the owner, so it is not affected.
+Someone holding no `cart:` privilege sees a "no access" page. The manifest and icons stay public. Another
+service can add to the lists with an owner cookie it signs itself.
 
 ## How it works
 
@@ -34,19 +34,34 @@ adds to the lists as the owner, so it is not affected.
   delete. Closed, a tiny mark after the name says there is a note or a photo.
 - **Swiping** sideways anywhere but on an item turns to the next or previous list, in tab order; the page follows the
   finger and slides, as it does when a tab is tapped.
-- **Holding** an item still to buy picks it up; drag it to put it in order, as in Milestones.
+- **Holding** an item still to buy picks it up; drag it to put it in order.
 - **Swiping** any item to the left uncovers a round delete button, as on the iPhone; a long swipe, past
   about half the card, deletes it straight away. A tap anywhere else slides it shut again.
 - Ticking off and unticking within ten minutes counts as a slip, not as a purchase.
 
-A brand-new database starts with the lists in `src/main/resources/starter-list.txt`. That happens once:
-emptying the lists later does not bring them back.
+A brand-new database starts empty, or with the lists in the file `cart.starter-list` names (the format is in
+`StarterList.java`; `src/test/resources/test-lists.txt` is an example). That happens once: emptying the lists later
+does not bring them back.
 
 Photos are shrunk by the page before upload (long side 1600 pixels, JPEG) and stored as files in `./data/photos`;
-the lists themselves are in the VPS's PostgreSQL.
+the lists themselves are in PostgreSQL.
 
 ## Running
 
-Java 25, Spring Boot 4, auth-core and version-core as submodules. Ports 8280 (app) and 8281 (health), both on
-localhost. Data in the VPS's PostgreSQL (database `cart`; tests use in-memory H2), photos in `./data/photos`. Build with `./gradlew clean build --parallel`; pushes to `master` are
-released and deployed.
+Java 25 and Spring Boot 4, with auth-core and version-core as submodules
+(`git clone --recurse-submodules`). Build with `./gradlew clean build --parallel`; tests use an in-memory database.
+
+Settings, as environment variables:
+
+| Setting | What it is |
+|---|---|
+| `BASE_DOMAIN` | Your domain; the sign-in page is `auth.<domain>` |
+| `ADMIN_USERNAME` | The owner's login name |
+| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
+| `CART_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/cart`) |
+| `CART_DB_USER`, `CART_DB_PASSWORD` | Its login (user default `cart`) |
+| `CART_STARTER_LIST` | Optional: lists for a brand-new database, e.g. `file:/srv/cart/lists.txt` |
+| `CART_PHOTOS_DIR` | Where photos go (default `./data/photos`) |
+
+The app listens on 127.0.0.1:8280 with its health check on 8281; put a web server with TLS in front.
+Pushes to `master` build a release.

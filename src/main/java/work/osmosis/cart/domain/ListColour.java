@@ -7,7 +7,6 @@ import java.util.Locale;
 /**
  * The colours a list can take, in the order new lists get them. This is the only place they are
  * written down: the page draws them from {@code /palette.css} and offers them from {@code /api/cart}.
- * Nothing close to Cart's own blue or sea green is one of them, so no list looks like the app itself.
  */
 public enum ListColour {
     LIME("#A8E02A", "#A8E02A", "#4C7A06"),

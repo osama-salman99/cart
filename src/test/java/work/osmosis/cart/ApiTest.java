@@ -54,7 +54,7 @@ class ApiTest {
 
     /**
      * Every test starts on a brand-new database, exactly as the app finds one on its first start:
-     * every table emptied, then the same start-up steps run again (the starter list and the like).
+     * every table emptied, then the same start-up steps run again (the made-up starter list and the like).
      * This used to restart the whole app after each test instead, which cost ~1.5 s a test.
      */
     @BeforeEach
