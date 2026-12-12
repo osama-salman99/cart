@@ -186,7 +186,7 @@ class ApiTest {
     @Test
     void aPhotoIsKeptReadBackAndRemoved() throws Exception {
         long pasta = item(state(), "Pasta");
-        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
+        byte[] jpeg = TestImages.jpeg();
         String s = mvc.perform(post("/api/items/" + pasta + "/photo").cookie(SIGNED_IN).with(csrf())
                         .contentType("image/jpeg").content(jpeg))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

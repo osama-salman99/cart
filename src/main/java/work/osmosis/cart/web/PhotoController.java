@@ -22,8 +22,9 @@ import work.osmosis.cart.domain.Item;
 import work.osmosis.cart.domain.ItemRepository;
 
 /**
- * An item's optional photo: sent as the raw image, read back by the photo's own name. Adding or
- * removing one needs cart:edit; seeing one needs cart:view.
+ * An item's optional photo: sent as the raw image, checked to be the kind it claims and kept without
+ * the place, camera or date it may carry, then read back by the photo's own name. Adding or removing
+ * one needs cart:edit; seeing one needs cart:view.
  */
 @RestController
 @Transactional
@@ -47,9 +48,19 @@ public class PhotoController {
             HttpServletRequest request) throws IOException {
         byte[] bytes = body(request);
         Item item = item(id);
-        String extension = type.startsWith("image/png") ? "png" : type.startsWith("image/webp") ? "webp" : "jpg";
+        PhotoCleaner.Kind claimed = type.startsWith("image/png") ? PhotoCleaner.Kind.PNG
+                : type.startsWith("image/webp") ? PhotoCleaner.Kind.WEBP : PhotoCleaner.Kind.JPEG;
+        byte[] picture;
+        try {
+            if (PhotoCleaner.kindOf(bytes) != claimed) {
+                throw new PhotoCleaner.Unreadable();
+            }
+            picture = PhotoCleaner.clean(bytes, claimed);
+        } catch (PhotoCleaner.Unreadable e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That photo could not be read. Try a JPEG or PNG.");
+        }
         String old = item.getPhoto();
-        item.setPhoto(photos.save(bytes, extension));
+        item.setPhoto(photos.save(picture, claimed.extension));
         photos.delete(old);
         return api.list();
     }

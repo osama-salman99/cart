@@ -62,7 +62,7 @@ class AccessTest {
             "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/startup-dark.png",
             "/app.css", "/brand.css", "/version"};
 
-    static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
+    static final byte[] JPEG = TestImages.jpeg();
 
     private static Cookie owner() {
         return new Cookie(SsoCookie.NAME, TestCookies.v1(KEY, "owner", TestCookies.inAnHour()));
