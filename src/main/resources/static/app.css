@@ -144,10 +144,9 @@ h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8
 /* As an iPhone home-screen app, iOS 27 lays its own frosted blur over the top ~98pt of the screen,
    whatever the page draws there, and it blurred the name. Nothing on the page turns it off, so there
    the bar starts 1.75rem lower and the blur only covers plain background.
-   Portrait only: landscape has no status bar to clear. */
-@media (display-mode: standalone) and (orientation: portrait) {
-    .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
-}
+   Portrait only: landscape has no status bar to clear. Only on the iPhone (navigator.standalone, the class set in the
+   head), never by the standalone media query: an app installed from Chrome on Android matches that too, and there the
+   status bar sits outside the page, so the extra room was a 48px blank band above the name on the tablet. */
 html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
