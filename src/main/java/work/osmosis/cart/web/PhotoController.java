@@ -1,6 +1,7 @@
 package work.osmosis.cart.web;
 
 import eu.osmosis.auth.core.RequiresPrivilege;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +15,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -43,11 +43,10 @@ public class PhotoController {
     }
 
     @PostMapping(path = "/api/items/{id}/photo", consumes = {"image/jpeg", "image/png", "image/webp"})
-    public Map<String, Object> upload(@PathVariable long id, @RequestHeader("Content-Type") String type, @RequestBody byte[] bytes) {
+    public Map<String, Object> upload(@PathVariable long id, @RequestHeader("Content-Type") String type,
+            HttpServletRequest request) throws IOException {
+        byte[] bytes = body(request);
         Item item = item(id);
-        if (bytes.length == 0 || bytes.length > MAX_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That photo is too big; try a smaller one.");
-        }
         String extension = type.startsWith("image/png") ? "png" : type.startsWith("image/webp") ? "webp" : "jpg";
         String old = item.getPhoto();
         item.setPhoto(photos.save(bytes, extension));
@@ -77,6 +76,25 @@ public class PhotoController {
         return ResponseEntity.ok().contentType(type)
                 .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePrivate().immutable())
                 .body(Files.readAllBytes(file));
+    }
+
+    /**
+     * The photo as sent, refused before it is read when it says it is too big, and never read past
+     * the limit when it does not say, so one oversized upload cannot fill the memory.
+     */
+    private static byte[] body(HttpServletRequest request) throws IOException {
+        if (request.getContentLengthLong() > MAX_BYTES) {
+            throw tooBig();
+        }
+        byte[] bytes = request.getInputStream().readNBytes(MAX_BYTES + 1);
+        if (bytes.length == 0 || bytes.length > MAX_BYTES) {
+            throw tooBig();
+        }
+        return bytes;
+    }
+
+    private static ResponseStatusException tooBig() {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "That photo is too big; try a smaller one.");
     }
 
     private Item item(long id) {
