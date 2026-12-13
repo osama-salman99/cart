@@ -34,7 +34,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * Each test uses its own guest name, because the wall remembers osmosis-auth's answer for 15 seconds.
  */
 @SpringBootTest(properties = {
-        "SSO_SIGNING_KEY=" + AccessTest.KEY,
         "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
         "cart.photos-dir=build/test-photos-access"
@@ -43,7 +42,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AccessTest {
 
     static final String KEY = "access-test-key";
-    static final FakeAuthServer AUTH = FakeAuthServer.start();
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
 
     @DynamicPropertySource
     static void lookup(DynamicPropertyRegistry registry) {
@@ -109,7 +108,7 @@ class AccessTest {
     }
 
     @Test
-    void theOwnerGetsEverythingWithoutAskingOsmosisAuth() throws Exception {
+    void theOwnerGetsEverythingOnceOsmosisAuthSaysSo() throws Exception {
         mvc.perform(page("/", owner())).andExpect(status().isOk());
         mvc.perform(page("/index.html", owner())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<title>Cart</title>")));
@@ -122,7 +121,7 @@ class AccessTest {
         List<Number> ids = JsonPath.read(added, "$.items[?(@.title == 'Owner was here')].id");
         mvc.perform(change(delete("/api/items/" + ids.get(0)), owner(), "")).andExpect(status().isOk());
         assertThat(state()).doesNotContain("Owner was here");
-        assertThat(AUTH.hits("owner")).isZero();
+        assertThat(AUTH.hits("owner")).isPositive();
     }
 
     @Test

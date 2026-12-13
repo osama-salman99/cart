@@ -8,11 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import eu.osmosis.auth.core.SsoCookie;
 import jakarta.servlet.http.Cookie;
 import org.hamcrest.Matchers;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -20,17 +23,26 @@ import org.springframework.test.web.servlet.MockMvc;
  * so coming back to the app shows the page where it was left. Its stylesheets are kept by the phone only when asked
  * for with the release in the address; without it they keep no-store, as does the API.
  */
-@SpringBootTest(properties = {"SSO_SIGNING_KEY=" + PageCacheTest.KEY,
-        "spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:${random.uuid};DB_CLOSE_DELAY=-1",
         "management.server.port=0",
-        "cart.photos-dir=build/test-photos-page-cache",
-        // The owner needs no lookup, so the login service is never reached.
-        "osmosis.auth.lookup-url=http://127.0.0.1:9/api/me"
+        "cart.photos-dir=build/test-photos-page-cache"
 })
 @AutoConfigureMockMvc
 class PageCacheTest {
 
     static final String KEY = "cache-test-key";
+
+    static final FakeAuthServer AUTH = FakeAuthServer.start(KEY);
+
+    @DynamicPropertySource
+    static void lookup(DynamicPropertyRegistry registry) {
+        registry.add("osmosis.auth.lookup-url", AUTH::url);
+    }
+
+    @AfterAll
+    static void stop() {
+        AUTH.close();
+    }
 
     @Autowired private MockMvc mvc;
 

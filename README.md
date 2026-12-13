@@ -6,8 +6,8 @@ It runs at `cart.<your domain>`, behind the sign-in of [auth-core](https://githu
 
 Who may do what: the owner everything; anyone else only what the sign-in service gives them. Any `cart:`
 privilege opens the page; `cart:view` reads the lists and their photos, `cart:edit` makes every change.
-Someone holding no `cart:` privilege sees a "no access" page. The manifest and icons stay public. Another
-service can add to the lists with an owner cookie it signs itself.
+Someone holding no `cart:` privilege sees a "no access" page. The manifest and icons stay public. Care adds
+to the lists by passing on the login of the person using it, so Cart checks that login like any other visit.
 
 ## How it works
 
@@ -56,12 +56,13 @@ Settings, as environment variables:
 | Setting | What it is |
 |---|---|
 | `BASE_DOMAIN` | Your domain; the sign-in page is `auth.<domain>` |
-| `ADMIN_USERNAME` | The owner's login name |
-| `SSO_SIGNING_KEY` | The key the sign-in service signs its cookies with |
 | `CART_DB_URL` | PostgreSQL address (default `jdbc:postgresql://localhost:5432/cart`) |
 | `CART_DB_USER`, `CART_DB_PASSWORD` | Its login (user default `cart`) |
 | `CART_STARTER_LIST` | Optional: lists for a brand-new database, e.g. `file:/srv/cart/lists.txt` |
 | `CART_PHOTOS_DIR` | Where photos go (default `./data/photos`) |
+
+There is no signing key or owner name to set: every login is checked by asking the sign-in service on the same
+machine (`127.0.0.1:8209`).
 
 The app listens on 127.0.0.1:8280 with its health check on 8281; put a web server with TLS in front.
 Pushes to `master` build a release.
