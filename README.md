@@ -2,14 +2,14 @@
 
 The lists of things to buy: Groceries, Apartment, Gifts, and any others you start.
 
-It runs at `cart.<your domain>`, behind the sign-in of [auth-core](https://github.com/osama-salman99/auth-core).
+It runs at `cart.<your domain>`, behind the sign-in of [auth-core](https://github.com/<owner>/auth-core).
 
 Who may do what: the owner everything; anyone else only what the sign-in service gives them. Any `cart:`
 privilege opens the page; `cart:view` reads the lists and their photos, `cart:edit` makes every change.
 Someone holding no `cart:` privilege sees a "no access" page. The manifest and icons stay public. Care adds
 to the lists by passing on the login of the person using it, so Cart checks that login like any other visit.
 
-## How it works
+## What it does
 
 - **Lists** are the tabs along the bottom of a phone's screen (under the name with a mouse), each with its own colour
   and a count of what is still to buy. **All** shows every list at once, each under its own name, for a walk through a
@@ -43,13 +43,19 @@ A brand-new database starts empty, or with the lists in the file `cart.starter-l
 `StarterList.java`; `src/test/resources/test-lists.txt` is an example). That happens once: emptying the lists later
 does not bring them back.
 
-Photos are shrunk by the page before upload (long side 1600 pixels, JPEG) and stored as files in `./data/photos`;
-the lists themselves are in PostgreSQL.
+## How it works
+
+A Spring Boot service (Java 25) serving a plain web page that installs as a home-screen app. The lists
+are in PostgreSQL. Photos are shrunk by the page before upload (long side 1600 pixels, JPEG) and stored
+as files in `./data/photos`. Every login is checked with the sign-in service (osmosis-auth); Care, the
+routine app, adds to a "Care" list through the same API the page uses.
 
 ## Running
 
 Java 25 and Spring Boot 4, with auth-core and version-core as submodules
-(`git clone --recurse-submodules`). Build with `./gradlew clean build --parallel`; tests use an in-memory database.
+(`git clone --recurse-submodules`). Build with `./gradlew clean build --parallel`; tests use an in-memory database. To start it, give it a PostgreSQL database and the settings below,
+then run `java -jar build/libs/cart-1.0.0.jar`. Signing in needs osmosis-auth running too; its README
+shows how to run the sign-in and the apps on one machine.
 
 Settings, as environment variables:
 
@@ -60,9 +66,14 @@ Settings, as environment variables:
 | `CART_DB_USER`, `CART_DB_PASSWORD` | Its login (user default `cart`) |
 | `CART_STARTER_LIST` | Optional: lists for a brand-new database, e.g. `file:/srv/cart/lists.txt` |
 | `CART_PHOTOS_DIR` | Where photos go (default `./data/photos`) |
+| `OSMOSIS_AUTH_URL` | Optional: where the sign-in page is, when not at `https://auth.<domain>/` |
 
 There is no signing key or owner name to set: every login is checked by asking the sign-in service on the same
 machine (`127.0.0.1:8209`).
 
 The app listens on 127.0.0.1:8280 with its health check on 8281; put a web server with TLS in front.
 Pushes to `master` build a release.
+
+## Licence
+
+MIT, see LICENSE.
