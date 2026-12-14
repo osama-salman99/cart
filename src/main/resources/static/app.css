@@ -748,6 +748,7 @@ a { color: var(--gold-ink); }
     inset: 0;
     z-index: 100;
     display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);   /* a photo taller than the screen shrinks to fit */
     place-items: center;
     padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
     background: rgba(0, 0, 0, .86);
