@@ -868,8 +868,8 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
 /* ── Tablets and computers: the page uses the width instead of one phone column in the middle ──
    By width only, never by how the screen is turned. Under 720px nothing here applies: the phone looks as it always did.
    From 720px what is still to buy is on the left and Bought (with the list's settings) beside it; from 1120px what is
-   still to buy takes two columns of its own (in All, the lists side by side; in one list, Buy again beside it). The
-   whole page still scrolls as one: nothing sticks to the side. */
+   still to buy takes two columns of its own (in All, the lists side by side; in one list, Buy again and its settings
+   beside it) and Bought scrolls by itself. */
 .side { display: contents; }
 @media (min-width: 720px) {
     .wrap { max-width: 1100px; }
@@ -885,22 +885,32 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     }
 }
 @media (min-width: 1120px) {
-    /* From here the page runs to the screen's edges; the columns stretch. */
-    .wrap { max-width: none; }
-    #pages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    #open { grid-column: 1 / span 2; column-count: 2; column-gap: 24px; }
-    .side { grid-column: 3; }
-    /* A list and its name stay together in one column. A name's space above is padding, not margin: a column's top
-       would swallow a margin, and the second column's first name would sit higher than the first's. */
+    /* From here the page runs to the screen's edges; the columns stretch. Nothing sits at the bottom: the lists stand
+       beside the name, on a tablet too, and the add field under them over the column it adds to. */
+    .wrap { max-width: none; padding-bottom: 0; }
+    .bar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 28px; }
+    .bar .dock { display: contents; }
+    .barline { order: -2; }
+    .bar .tabs { margin: 0; padding: 6px 4px; }
+    .bar .addbox { grid-column: 1 / -1; margin: 10px 0 0; width: calc((100% - 48px) / 3); max-width: none; }
+    .bar .notice { grid-column: 1 / -1; margin-top: 12px; }
+    .keys .bar .suggest { max-height: calc(var(--shown-height, 100vh) - 150px); }
+    #pages { grid-template-columns: repeat(3, minmax(0, 1fr)); container-type: size; padding-bottom: 0; }
+    #open { grid-column: 1 / span 2; column-count: 2; column-gap: 24px; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    #open:has(> .opencol) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .opencol { min-width: 0; }
+    /* Only one list has anything to buy: it and Bought take half each. */
+    #pages:has(> #open > .opencol:only-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #pages:has(> #open > .opencol:only-child) #open { grid-column: 1; grid-template-columns: minmax(0, 1fr); }
+    #pages:has(> #open > .opencol:only-child) .side { grid-column: 2; }
+    /* Bought is as tall as the screen and scrolls by itself: a long history never leaves the lists beside it behind. */
+    .side { grid-column: 3; position: sticky; top: 0; height: 100cqh; overflow-y: auto; overscroll-behavior: contain;
+        scrollbar-width: none; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+    .side::-webkit-scrollbar { display: none; }
     #open .list, #open .shelf { break-inside: avoid; }
-    #open .head { break-inside: avoid; break-after: avoid; margin-top: 0; padding-top: 26px; }
     /* In columns Chrome lets a card's glow leak past "clip" as a faint band at the top of the page; "hidden" holds it in. */
     #open .card { overflow: hidden; }
-    .dock .addbox { max-width: calc((100% - 48px) / 3); }
-    body > .dock {
-        padding-left: calc(16px + env(safe-area-inset-left));
-        padding-right: calc(16px + env(safe-area-inset-right));
-    }
+    .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
 
 /* The page zoom below scales everything except vw and vh, which keep measuring the real screen: anything sized by
@@ -918,3 +928,68 @@ html { --z: 1; }
 @media (min-width: 2520px) and (min-height: 1400px) { html { zoom: 1.75; --z: 1.75; } }
 @media (min-width: 2880px) and (min-height: 1600px) { html { zoom: 2; --z: 2; } }
 @media (min-width: 3600px) and (min-height: 2000px) { html { zoom: 2.5; --z: 2.5; } }
+
+/* ── A phone on its side ── read left, tap right: the right thumb turns around the lower right corner. Bought is on the
+   left under the name; what is still to buy is beside the rail, its ticks on the cards' right; the lists stand in the
+   rail on the right edge with Add under them. The add field folds into its + until it is used. Last, so it wins. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px) {
+    html { --rail: 132px; --edge: max(10px, env(safe-area-inset-right)); --gap: 14px; --left: clamp(160px, 25.2vw, 220px); }
+    .wrap { max-width: none; padding: 0 calc(var(--edge) + var(--rail) + var(--gap)) 0 max(16px, calc(env(safe-area-inset-left) + 8px)); }
+    /* The name takes only the left column's top, so the lists to buy have the whole height. */
+    .bar { position: absolute; top: 0; left: max(16px, calc(env(safe-area-inset-left) + 8px)); width: var(--left); padding: 0; }
+    .barline { height: 48px; }
+    h1 { font-size: 22px; }
+    .notice { margin-top: 0; padding: 8px 12px; background: color-mix(in srgb, var(--ember) 14%, var(--menu-solid)); }
+    #pages { container-type: size; display: grid; grid-template-columns: var(--left) minmax(0, 1fr); column-gap: var(--gap);
+        grid-template-rows: auto; align-items: start; align-content: start; margin: 0 -6px; padding: 0 6px; }
+    .side { display: block; grid-column: 1; grid-row: 1; position: sticky; top: 48px; margin-top: 48px; height: calc(100cqh - 48px);
+        overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: calc(44px + env(safe-area-inset-bottom));
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10px); mask-image: linear-gradient(to bottom, transparent, #000 10px); }
+    .side::-webkit-scrollbar { display: none; }
+    .wrap:has(#problem:not([hidden])) .side { top: 124px; margin-top: 124px; height: calc(100cqh - 124px); }
+    #open { grid-column: 2; grid-row: 1; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .head { margin: 20px 0 8px; }
+    .head:first-child { margin-top: 14px; }
+    .side .head:first-child { margin-top: 8px; }
+    #open .list { gap: 8px; }
+    #open .card { padding: 9px 14px; }
+    .row { flex-direction: row-reverse; }
+    #bought .card + .card::after { left: 14px; }
+    .detail { margin-left: 0; }
+    .listtools { margin-top: 28px; }
+    .viewer { padding: 12px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+
+    html:not(.keys) > body > .dock { left: auto; top: 0; right: var(--edge); width: var(--rail); display: flex; flex-direction: column;
+        padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+    html:not(.keys) > body > .dock::before { content: none; }
+    html:not(.keys) > body > .dock .tabs { order: -1; flex: 1; min-height: 0; flex-direction: column; margin: 0; padding: 3px 0;
+        overflow: hidden auto; overscroll-behavior: contain; }
+    .dock .tabs > :first-child { margin-top: auto; }
+    .dock .tab { min-height: 38px; padding: 0 12px; }
+    .dock .tab > span:not(.pip, .count) { overflow: hidden; text-overflow: ellipsis; }
+    .dock .tab .count { margin-left: auto; }
+    .dock .tab.new { justify-content: center; }
+    .dock .tabinput { width: 100%; height: 38px; }
+    /* Add: a wide + under the lists, in the list's colour. Its field opens beside it, over the list it adds to. */
+    html:not(.keys) > body > .dock .addbox { flex: none; width: 100%; max-width: none; margin: 8px 0 0; }
+    html:not(.keys) > body > .dock .btn.round { width: 100%; border-radius: 23px; }
+    html:not(.keys) > body > .dock .add .input { position: absolute; right: calc(100% + var(--gap)); bottom: 0; height: 46px;
+        width: calc(100vw - 2 * var(--edge) - var(--rail) - 2 * var(--gap) - 8px - var(--left));
+        background: var(--menu-solid); box-shadow: 0 10px 30px var(--shadow); opacity: 0; translate: 16px 0; pointer-events: none;
+        transition: opacity 200ms ease-out, translate 240ms cubic-bezier(.2, .8, .2, 1), border-color 200ms ease; }
+    html:not(.keys) > body > .dock .add .input:is(:focus, :not(:placeholder-shown)) { opacity: 1; translate: none; pointer-events: auto; }
+    html:not(.keys) > body > .dock .suggest { left: auto; right: calc(100% + var(--gap)); bottom: 52px; max-height: calc(100dvh - 90px);
+        width: calc(100vw - 2 * var(--edge) - var(--rail) - 2 * var(--gap) - 8px - var(--left)); }
+    body > .dock ~ .toast { left: auto; right: calc(var(--edge) + var(--rail) + var(--gap)); bottom: calc(8px + env(safe-area-inset-bottom));
+        width: calc(100vw - 2 * var(--edge) - var(--rail) - 2 * var(--gap) - 8px - var(--left)); max-width: none; }
+
+    /* Typing: about 200px are left above the keys, so the name goes and the field sits on them, as upright. */
+    .keys .bar { display: none; }
+    .keys > body > .dock { padding: 10px calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left)); }
+    .keys > body > .dock .addbox { max-width: none; }
+    .keys #pages { padding-bottom: 0; }
+    .keys #open { padding-bottom: 76px; }
+    .keys .wrap .side { top: 0; margin-top: 0; height: 100cqh; }
+    .keys .suggest { max-height: calc(var(--shown-height, 100vh) - 78px); }
+    .keys .note { height: 116px; }
+}

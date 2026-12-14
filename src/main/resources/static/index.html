@@ -89,7 +89,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
         <div class="list"><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:120px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:150px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:100px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:160px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:130px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:170px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:115px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:145px;--h:14px"></i></div></article></div>
       </div>
     </div>
-    <!-- On a tablet or computer, Bought and the list's settings sit in the column beside what is still to buy. -->
+    <!-- On a tablet or computer, Bought sits in the column beside what is still to buy. On an upright tablet the list's
+         settings sit under it; where Bought scrolls by itself the page moves them in with the list (see render). -->
     <div class="side">
       <div id="bought"></div>
       <div id="listtools" class="listtools"></div>
@@ -131,7 +132,13 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   var lists = [], palette = [];
   // From 720px wide Bought sits beside the list instead of below it; the empty list's hint says where to look.
   var wide = window.matchMedia('(min-width: 720px)');
-  if (wide.addEventListener) { wide.addEventListener('change', function () { if (lists.length) { render(); } }); }
+  // A phone on its side: the lists stand in a rail on the right, under the thumb. From 1120px wide: three columns, with
+  // the lists in the top bar. On both Bought scrolls by itself, so the list's settings go with the list instead.
+  var rail = window.matchMedia('(orientation: landscape) and (min-width: 560px) and (max-width: 1000px) and (max-height: 480px)');
+  var roomy = window.matchMedia('(min-width: 1120px)');
+  [wide, rail, roomy].forEach(function (m) {
+    if (m.addEventListener) { m.addEventListener('change', function () { if (lists.length) { render(); } }); }
+  });
   var items = [];
   // Which list is shown ("all" or a list's id), which cards are opened up, which name is being
   // renamed, whose note is being written: all kept across redraws. Every visit starts on All.
@@ -372,7 +379,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   // ── Tabs ──
   function renderTabs() {
     var box = $('tabs');
-    var keep = box.scrollLeft;
+    var keep = box.scrollLeft, keepTop = box.scrollTop;
     box.replaceChildren();
     function make(id, name, colour, count) {
       var t = el('button', 'tab' + (String(tab) === String(id) ? ' on' : '') + (colour ? ' c-' + colour : ''));
@@ -434,10 +441,13 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       box.appendChild(plus);
     }
     box.scrollLeft = keep;
+    box.scrollTop = keepTop;
     var on = box.querySelector('.tab.on');
     if (on && !addingList) {
       var r = on.getBoundingClientRect(), b = box.getBoundingClientRect();
-      if (r.left < b.left || r.right > b.right) { on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
+      var off = rail.matches ? r.top < b.top || r.bottom > b.bottom : r.left < b.left || r.right > b.right;
+      if (off && rail.matches) { on.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      else if (off) { on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
     }
   }
 
@@ -829,29 +839,39 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     if (!l && document.activeElement === $('add-title')) { $('add-title').blur(); }
 
     // Still to buy: one list, or in "All" every list under its own name.
-    var openBox = $('open');
+    var openBox = $('open'), tools = $('listtools');
     openBox.replaceChildren();
     var groups = l ? [l] : lists.filter(function (x) { return toBuy(x.id).length; });
+    // Three columns wide: what is still to buy takes two. In All each list goes under the shorter one, counted in
+    // items, so both end about level; on one list Buy again and its settings take the second, if it has any to show.
+    var cols = [openBox], tall = [0, 0];
+    if (roomy.matches) {
+      cols = (l ? usual(l.id).length : groups.length > 1) ? [el('div', 'opencol'), el('div', 'opencol')] : [el('div', 'opencol')];
+      cols.forEach(function (c) { openBox.appendChild(c); });
+    }
+    var last = cols[cols.length - 1];
     groups.forEach(function (g) {
-      var mine = toBuy(g.id);
-      openBox.appendChild(head(l ? 'To buy' : g.name, g));
+      var mine = toBuy(g.id), at = cols.length > 1 && !l && tall[1] < tall[0] ? 1 : 0, into = cols[at];
+      tall[at] += mine.length + 1;
+      into.appendChild(head(l ? 'To buy' : g.name, g));
       var box = el('div', 'list');
       box.dataset.list = g.id;
       mine.forEach(function (i) { box.appendChild(card(i, false, g)); });
       if (!mine.length) {
         // The add field sits in the top bar on a computer but at the bottom of a phone's screen.
-        var where = desk && desk.matches ? 'above' : 'below';
+        var where = onTop() ? 'above' : 'below';
         box.appendChild(boughtIn(g.id).length
           ? empty('done', 'All bought', l ? (wide.matches ? 'Tap one in Bought to buy again' : 'Tap one below to buy again') : null, g)
           : empty('new', 'Nothing yet', l ? 'Add the first thing ' + where : null, g));
       }
-      openBox.appendChild(box);
+      into.appendChild(box);
     });
     if (!l && !groups.length) {
-      openBox.appendChild(head('To buy'));
-      openBox.appendChild(empty('done', 'All bought', null));
+      cols[0].appendChild(head('To buy'));
+      cols[0].appendChild(empty('done', 'All bought', null));
     }
-    if (l) { renderShelf(l, openBox); }
+    if (l) { renderShelf(l, last); }
+    (roomy.matches || rail.matches ? last : document.querySelector('#pages .side')).appendChild(tools);
 
     // Bought before: newest first, fading the further down; a tap on the tick puts one back.
     var boughtBox = $('bought');
@@ -1082,33 +1102,36 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   }
 
   function lift() {
-    var c = press.card, across = c.classList.contains('tab'), startY = across ? press.x : press.y;
+    // A list's tab moves sideways in its row, but up and down in the rail of a phone on its side.
+    var c = press.card, tabs = c.classList.contains('tab'), across = tabs && !rail.matches, startY = across ? press.x : press.y;
     press = null;
     var box = c.parentNode;
-    var cards = Array.prototype.filter.call(box.children, function (x) { return across ? !!x.dataset.list : x.classList.contains('card'); });
+    var cards = Array.prototype.filter.call(box.children, function (x) { return tabs ? !!x.dataset.list : x.classList.contains('card'); });
     if (cards.length < 2) { return; }
     var gap = parseFloat(across ? getComputedStyle(box).columnGap : getComputedStyle(box).rowGap) || 10;
     // Sideways, "top" and "height" stand for the left edge and the width.
     drag = {
-      box: box, card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c), across: across,
+      box: box, card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c), across: across, tabs: tabs,
+      scroller: tabs ? box : $('pages'),
       rects: cards.map(function (x) {
         var r = x.getBoundingClientRect();
-        return across ? { top: r.left + box.scrollLeft, height: r.width } : { top: r.top + $('pages').scrollTop, height: r.height };
+        return across ? { top: r.left + box.scrollLeft, height: r.width } : { top: r.top + (tabs ? box : $('pages')).scrollTop, height: r.height };
       }),
-      startY: startY + scrolled(across, box), y: startY, gap: gap, frame: 0
+      startY: startY, y: startY, gap: gap, frame: 0
     };
+    drag.startY += scrolled(drag);
     swallowClick = true;
-    (across ? box : $('open')).classList.add('sorting');
+    (tabs ? box : $('open')).classList.add('sorting');
     c.classList.add('lifted');
     if (navigator.vibrate) { navigator.vibrate(8); }
     drag.frame = requestAnimationFrame(edgeScroll);
   }
 
-  function scrolled(across, box) { return across ? box.scrollLeft : $('pages').scrollTop; }
+  function scrolled(d) { return d.across ? d.box.scrollLeft : d.scroller.scrollTop; }
 
   function carry(clientY) {
     var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1], axis = d.across ? 'translateX(' : 'translateY(';
-    var dy = clientY + scrolled(d.across, d.box) - d.startY;
+    var dy = clientY + scrolled(d) - d.startY;
     dy = Math.max(d.rects[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, dy));
     d.card.style.transform = axis + dy + 'px)';
     // A neighbour makes room once the carried card's edge passes its middle, so even the end of
@@ -1133,16 +1156,17 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var tick = Math.min(4, (now - (drag.at || now - 1000 / 60)) / (1000 / 60));
     drag.at = now;
     var edge = drag.across ? 48 : 72, speed = 0, h = drag.across ? window.innerWidth : window.innerHeight;
-    var top = drag.across ? edge : $('topbar').getBoundingClientRect().bottom + edge;
+    var top = drag.across ? edge : rail.matches ? 48 : $('topbar').getBoundingClientRect().bottom + edge;
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     // An item carried down to the lists and add field at the bottom scrolls the page on, as at the top.
     var low = h - edge, dock = $('dock');
     // On All the add field is faded out, so the glass (and the edge) starts at the lists.
     var shown = dock.classList.contains('bare') ? $('tabs') : dock;
-    if (!drag.across && dock.parentNode === document.body) { low = Math.min(low, shown.getBoundingClientRect().top + 34); }
+    if (drag.tabs && rail.matches) { low = drag.box.getBoundingClientRect().bottom - 24; }
+    else if (!drag.across && !rail.matches && dock.parentNode === document.body) { low = Math.min(low, shown.getBoundingClientRect().top + 34); }
     if (drag.y > low) { speed = Math.ceil((drag.y - low) / 5); }
     speed *= tick;
-    if (speed) { if (drag.across) { drag.box.scrollLeft += speed; } else { $('pages').scrollTop += speed; } }
+    if (speed) { if (drag.across) { drag.box.scrollLeft += speed; } else { drag.scroller.scrollTop += speed; } }
     carry(drag.y);
     drag.frame = requestAnimationFrame(edgeScroll);
   }
@@ -1181,7 +1205,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var d = drag;
     drag = null;
     cancelAnimationFrame(d.frame);
-    if (d.across) {
+    if (d.tabs) {
       d.box.classList.remove('sorting');
       var ids = d.cards.map(function (x) { return +x.dataset.list; });
       ids.splice(d.to, 0, ids.splice(d.from, 1)[0]);
@@ -1277,6 +1301,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       render();
       turning = false;
       $('pages').scrollTop = 0;
+      document.querySelector('#pages .side').scrollTop = 0;
     }
     if (!document.startViewTransition) { show(); return; }
     var dx = still.matches ? 0 : 24;
@@ -1546,7 +1571,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     if ($('suggest').hidden) { return; }
     // The best match sits nearest the field, so the arrow pointing away from the field walks down the
     // menu: Up when it opens upwards from the bottom, Down when it drops from the top bar.
-    var away = desk.matches ? 'ArrowDown' : 'ArrowUp', back = desk.matches ? 'ArrowUp' : 'ArrowDown';
+    var away = onTop() ? 'ArrowDown' : 'ArrowUp', back = onTop() ? 'ArrowUp' : 'ArrowDown';
     if (e.key === away) { e.preventDefault(); highlight((picked + 1) % picks.length); }
     if (e.key === back) { e.preventDefault(); highlight(picked <= 0 ? picks.length - 1 : picked - 1); }
     if (e.key === 'Escape') { hideSuggestions(); }
@@ -1571,16 +1596,17 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     $('add-title').focus();
   });
 
-  // With a mouse and keyboard the lists and the add field belong at the top, in the pinned bar under the
-  // name; on a phone they stay at the bottom, under the thumb. Moved, not copied, so its handlers and focus come along.
+  // With a mouse and keyboard, and on a tablet held sideways, the lists and the add field belong at the top, in the pinned
+  // bar with the name; on a phone they stay under the thumb. Moved, not copied, so its handlers and focus come along.
   var desk = window.matchMedia('(hover: hover) and (pointer: fine)');
+  function onTop() { return !!(desk && desk.matches) || roomy.matches; }
   var placeDock = function () {
     var dock = $('dock');
-    if (desk.matches) { $('topbar').insertBefore(dock, $('problem')); }
+    if (onTop()) { $('topbar').insertBefore(dock, $('problem')); }
     else { document.body.insertBefore(dock, $('photofile')); }
   };
   placeDock();
-  if (desk.addEventListener) { desk.addEventListener('change', placeDock); }
+  [desk, roomy].forEach(function (m) { if (m.addEventListener) { m.addEventListener('change', placeDock); } });
 
   // With the keyboard open an iPhone slides the whole page up rather than shrinking it, which pushes the
   // title and tabs off the top. So while it is open, the app is fitted into the part still showing.
