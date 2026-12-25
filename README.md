@@ -19,7 +19,7 @@ to the lists by passing on the login of the person using it, so Cart checks that
   the further down.
   Ticking it again puts it back on the list. Nothing bought is thrown away: it is what the add field suggests from.
   In **All**, a bought item takes the colour of its leftmost list and names its lists only when it is on several.
-- **Buy again:** a list shows up to eight pills above Bought with what it is bought most (twice or more); one tap puts
+- **Buy again:** a list shows up to eight buttons above Bought with what it is bought most (twice or more); one tap puts
   that thing back on the list.
 - **Adding** happens in the field at the bottom of a phone screen, just above the list tabs, and at the top on a
   computer, under the tabs. On All it fades out in place (there is no list to add to) and the tabs stay where they are. It suggests everything written before, in any list, as you type, the most often bought first. With the

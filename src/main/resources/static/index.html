@@ -7,7 +7,7 @@
 <title>Cart</title>
 <meta name="color-scheme" content="light dark">
 <!-- The page's own background, before anything else arrives, so iOS never shows a blank light frame while it opens. -->
-<style>html{background:#0B1214}@media (prefers-color-scheme: light){html{background:#EEF6F7}}</style>
+<style>html{background:#0B1214}@media (prefers-color-scheme: light){html{background:#D9E5E7}}</style>
 <!-- The lists are asked for first, while the opening script and the stylesheets are still on their way. The start-up
      code below takes this answer (same options as its own call, so signing out still shows as a redirect). -->
 <script>try { window.__boot = fetch('/api/cart', { cache: 'no-store', credentials: 'same-origin', redirect: 'manual' }); window.__boot.catch(function () {}); } catch (e) {}</script>
@@ -49,7 +49,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   look();
 })();
 </script>
-<meta name="theme-color" content="#EEF6F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#D9E5E7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B1214" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -83,9 +83,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     <div id="open">
       <!-- Faint cards where the lists will appear, until the first answer; the first drawing replaces them. -->
       <div class="ghost" aria-hidden="true">
-        <div class="head"><i class="g" style="--w:51px;--h:11px;margin:2.75px 0"></i></div>
+        <div class="head"><i class="g" style="--w:92px;--h:12px;margin:4px 0"></i></div>
         <div class="list"><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:110px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:190px;--h:14px"></i></div></article></div>
-        <div class="head"><i class="g" style="--w:98px;--h:11px;margin:2.75px 0"></i></div>
+        <div class="head"><i class="g" style="--w:98px;--h:12px;margin:4px 0"></i></div>
         <div class="list"><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:120px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:150px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:100px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:160px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:130px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:170px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:115px;--h:14px"></i></div></article><article class="card"><div class="row"><i class="g" style="--w:26px;--h:26px;border-radius:50%"></i><i class="g" style="--w:145px;--h:14px"></i></div></article></div>
       </div>
     </div>
@@ -111,7 +111,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       </form>
       <div class="suggest" id="suggest" role="listbox" hidden></div>
   </div>
-  <nav class="tabs" id="tabs" aria-label="Lists"><!-- Faint tabs until the lists arrive. --><span class="ghost" aria-hidden="true"><i class="g" style="--w:62px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:104px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:86px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i><i class="g" style="--w:125px;--h:35px;border-radius:999px;flex:none;opacity:.55"></i></span></nav>
+  <nav class="tabs" id="tabs" aria-label="Lists"><!-- Faint tabs until the lists arrive. --><span class="ghost" aria-hidden="true"><i class="g" style="--w:46px;--h:46px;border-radius:12px;flex:none;opacity:.55"></i><i class="g" style="--w:78px;--h:46px;border-radius:12px;flex:none;opacity:.55"></i><i class="g" style="--w:48px;--h:46px;border-radius:12px;flex:none;opacity:.55"></i><i class="g" style="--w:85px;--h:46px;border-radius:12px;flex:none;opacity:.55"></i><i class="g" style="--w:90px;--h:46px;border-radius:12px;flex:none;opacity:.55"></i></span></nav>
 </div>
 
 <input type="file" accept="image/*" class="fileinput" id="photofile">
@@ -380,13 +380,19 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function renderTabs() {
     var box = $('tabs');
     var keep = box.scrollLeft, keepTop = box.scrollTop;
-    box.replaceChildren();
+    // Everything but the highlight is drawn afresh; that one stays, so it slides to the open tab.
+    Array.prototype.slice.call(box.children).forEach(function (x) { if (x !== mark) { x.remove(); } });
     function make(id, name, colour, count) {
       var t = el('button', 'tab' + (String(tab) === String(id) ? ' on' : '') + (colour ? ' c-' + colour : ''));
       t.type = 'button';
-      if (colour) { t.appendChild(el('span', 'pip')); t.dataset.list = id; }
+      if (colour) { t.dataset.list = id; }
+      // Over the name, how many are still to buy; a dot in the list's colour when nothing is.
+      var top = el('span', 'top', count ? String(count) : null);
+      if (!count) { top.appendChild(el('span', 'pip')); }
+      t.appendChild(top);
       t.appendChild(el('span', null, name));
-      if (count) { t.appendChild(el('span', 'count', String(count))); }
+      t.setAttribute('aria-label', name + (count ? ', ' + count + ' to buy' : ''));
+      if (String(tab) === String(id)) { t.setAttribute('aria-current', 'page'); }
       t.addEventListener('click', function () {
         if (String(tab) === String(id)) { return; }
         var order = pages();
@@ -434,14 +440,20 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       box.appendChild(input);
       setTimeout(function () { input.focus(); input.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }, 0);
     } else {
-      var plus = el('button', 'tab new', '+ List');
+      var plus = el('button', 'tab new');
       plus.type = 'button';
+      var sign = el('span', 'top');
+      sign.innerHTML = PLUS;
+      plus.appendChild(sign);
+      plus.appendChild(el('span', null, 'List'));
+      plus.setAttribute('aria-label', 'New list');
       plus.title = 'Start a new list';
       plus.addEventListener('click', function () { addingList = true; renderTabs(); });
       box.appendChild(plus);
     }
     box.scrollLeft = keep;
     box.scrollTop = keepTop;
+    placeMark();
     var on = box.querySelector('.tab.on');
     if (on && !addingList) {
       var r = on.getBoundingClientRect(), b = box.getBoundingClientRect();
@@ -449,6 +461,27 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (off && rail.matches) { on.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       else if (off) { on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
     }
+  }
+
+  // The highlight behind the open tab. towards and share: a page being swiped takes it that far to the next tab.
+  var mark = null;
+  function placeMark(towards, share) {
+    var box = $('tabs'), on = box.querySelector('.tab.on');
+    if (!on) { return; }
+    var fresh = !mark;
+    if (fresh) { mark = el('span', 'mark-on'); mark.setAttribute('aria-hidden', 'true'); }
+    if (!mark.parentNode) { box.insertBefore(mark, box.firstChild); }
+    var x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth;
+    if (towards) {
+      x += (towards.offsetLeft - x) * share;
+      y += (towards.offsetTop - y) * share;
+      w += (towards.offsetWidth - w) * share;
+    }
+    var l = current();
+    mark.className = 'mark-on' + (l ? ' c-' + l.colour : '') + (towards || fresh ? ' held' : '');
+    mark.style.translate = rail.matches ? '0 ' + y + 'px' : x + 'px 0';
+    mark.style.width = rail.matches ? '' : w + 'px';
+    if (fresh) { void mark.offsetWidth; mark.classList.remove('held'); }
   }
 
   // ── Items ──
@@ -655,13 +688,13 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       var move = el('div', 'moveto');
       lists.forEach(function (l) {
         var on = isOn(i, l.id);
-        var t = button('tab c-' + l.colour + (on ? ' on' : ''), '', null, function () {
+        var t = button('onlist c-' + l.colour + (on ? ' on' : ''), '', null, function () {
           var ids = on ? i.categoryIds.filter(function (x) { return x !== l.id; }) : i.categoryIds.concat([l.id]);
           if (ids.length) { send('PATCH', '/api/items/' + i.id, { categoryIds: ids }); }
         });
         t.setAttribute('aria-pressed', on ? 'true' : 'false');
-        t.appendChild(el('span', 'pip'));
-        t.appendChild(el('span', null, l.name));
+        t.appendChild(el('span', 'ring'));
+        t.appendChild(el('span', 'name', l.name));
         move.appendChild(t);
       });
       head.appendChild(move);
@@ -953,6 +986,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     box.replaceChildren();
     if (!l) { return; }
     box.appendChild(head('This list', l));
+    box = box.appendChild(el('div', 'panel c-' + l.colour));
     var sw = el('div', 'swatches');
     palette.forEach(function (c) {
       var s = button('swatch c-' + c + (l.colour === c ? ' on' : ''), '', c, function () {
@@ -1016,30 +1050,60 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var at = {};
     tracked().forEach(function (k) {
       var r = k[1].getBoundingClientRect();
-      at[k[0]] = { top: r.top, left: r.left, h: r.height };
+      at[k[0]] = { top: r.top, left: r.left, h: r.height, w: r.width, node: k[1], box: k[1].closest('#open, #bought'),
+        first: k[1].matches('.card:first-of-type'), last: k[1].matches('.card:last-of-type') };
       // An item ticked off is drawn under Bought with a new key: found again by its id, it glides there.
       if (k[1].dataset.id) { at['#' + k[1].dataset.id] = at[k[0]]; }
     });
     return at;
   }
 
+  // What a redraw took away does not vanish: a row that was deleted (or went too far down to follow) fades out where
+  // it stood, and an opened row folds shut over its new, closed self while the rows below close up behind it. The old
+  // drawing of it does that, on a layer of its own that no tap can reach.
+  function part(was, foldTo) {
+    if (!was.box || !was.box.isConnected || was.node.style.opacity === '0' || was.top > window.innerHeight || was.top + was.h < 0) { return; }
+    var layer = el('div', 'parting' + (foldTo ? ' over' : '')), at = was.box.getBoundingClientRect(), n = was.node;
+    delete n.dataset.key;
+    if (n.classList.contains('card')) {
+      if (was.first) { n.classList.add('first'); }
+      if (was.last) { n.classList.add('last'); }
+    } else { n.style.margin = '0'; }
+    layer.setAttribute('aria-hidden', 'true');
+    layer.inert = true;
+    layer.style.cssText = 'top:' + (was.top - at.top) + 'px;left:' + (was.left - at.left) + 'px;width:' + was.w + 'px;height:' + was.h + 'px';
+    layer.appendChild(n);
+    was.box.insertBefore(layer, was.box.firstChild);
+    var frames = foldTo
+      ? [{ transform: 'none', clipPath: 'inset(0 0 0 0)', opacity: 1 }, { opacity: 1, offset: .9 },
+        { transform: 'translateY(' + (foldTo.top - was.top) + 'px)', clipPath: 'inset(0 0 ' + (was.h - foldTo.height) + 'px 0)', opacity: 0 }]
+      : [{ opacity: 1 }, { opacity: 0 }];
+    var gone = function () { layer.remove(); };
+    layer.animate(frames, { duration: foldTo ? MOVE : STATE, easing: foldTo ? ARRIVE : 'ease-out', fill: 'forwards' }).finished.then(gone, gone);
+  }
+
+  // The style sheet's own timings, for what moves by script.
+  var MOVE = 300, STATE = 180, ARRIVE = 'cubic-bezier(.2, .8, .2, 1)';
+
   function glide(before) {
     var dropped = settling;
     settling = null;
     if (turning) { return; }
     var first = !Object.keys(before).length;   // the first drawing replaces the faint shapes: nothing to move from
-    var ease = 'cubic-bezier(.2, .8, .2, 1)';
-    tracked().forEach(function (k) {
+    var ease = ARRIVE, seen = {};
+    var now = tracked();
+    now.forEach(function (k) {
       var c = k[1], was = before[k[0]] || (c.dataset.id && before['#' + c.dataset.id]), r = c.getBoundingClientRect();
+      if (before[k[0]]) { seen[k[0]] = true; }
       if (!was) {
-        if (!first && !c.closest('.ghost')) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 220, easing: 'ease-out' }); }
+        if (!first && !c.closest('.ghost')) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: STATE, easing: 'ease-out' }); }
         return;
       }
       // Reduced motion: nothing slides, but an item that went to Bought or back, or a card that opened, fades in
       // where it now is, so the change is still seen rather than cut.
       if (still.matches) {
         var changed = !before[k[0]] || (c.classList.contains('card') && Math.abs(r.height - was.h) > 1);
-        if (changed) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 200, easing: 'ease-out' }); }
+        if (changed) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: STATE, easing: 'ease-out' }); }
         return;
       }
       var by = was.top - r.top;
@@ -1047,9 +1111,12 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       var bx = Math.abs(was.left - r.left) < 1 ? 0 : was.left - r.left;
       var isDropped = dropped && dropped.key === c.dataset.key;
       var grew = c.classList.contains('card') && r.height > was.h + 1 ? r.height - was.h : 0;
+      if (c.dataset.id && Math.abs(by) <= window.innerHeight) { seen['#' + c.dataset.id] = true; }
+      // An opened row closing in its own place folds shut.
+      if (before[k[0]] && was.node.classList.contains('open') && r.height < was.h - 1) { part(was, r); }
       if (Math.abs(by) < 1 && !bx && !isDropped && !grew) { return; }
       // Far jumps (into a long Bought list) would streak across the screen; those only fade in.
-      if (Math.abs(by) > window.innerHeight) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: 300 }); return; }
+      if (Math.abs(by) > window.innerHeight) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: STATE, easing: 'ease-out' }); return; }
       var from = { transform: bx ? 'translate(' + bx + 'px, ' + by + 'px)' : 'translateY(' + by + 'px)' };
       var to = { transform: 'none' };
       if (grew) {
@@ -1058,13 +1125,20 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
         to.clipPath = 'inset(0 0 0 0 round ' + round + ')';
       }
       if (isDropped) {
-        from.transform += ' scale(1.03)';
+        from.transform += ' scale(1.02)';
         from.boxShadow = dropped.shadow;
         to.boxShadow = '0 0 0 transparent';
         c.classList.add('settling');
       }
-      c.animate([from, to], { duration: isDropped ? 300 : 360, easing: ease })
+      c.animate([from, to], { duration: MOVE, easing: ease })
         .finished.then(function () { c.classList.remove('settling'); }, function () { c.classList.remove('settling'); });
+    });
+    if (first || still.matches) { return; }
+    Object.keys(before).forEach(function (key) {
+      if (key.charAt(0) === '#' || seen[key]) { return; }
+      // Followed to its new place: only a second copy of it (on All, under another list) is left to fade.
+      var followed = '#' + before[key].node.dataset.id;
+      if (!seen[followed] || before[followed] !== before[key]) { part(before[key]); }
     });
   }
 
@@ -1108,7 +1182,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var box = c.parentNode;
     var cards = Array.prototype.filter.call(box.children, function (x) { return tabs ? !!x.dataset.list : x.classList.contains('card'); });
     if (cards.length < 2) { return; }
-    var gap = parseFloat(across ? getComputedStyle(box).columnGap : getComputedStyle(box).rowGap) || 10;
+    var gap = parseFloat(across ? getComputedStyle(box).columnGap : getComputedStyle(box).rowGap) || 0;
     // Sideways, "top" and "height" stand for the left edge and the width.
     drag = {
       box: box, card: c, cards: cards, from: cards.indexOf(c), to: cards.indexOf(c), across: across, tabs: tabs,
@@ -1122,6 +1196,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     drag.startY += scrolled(drag);
     swallowClick = true;
     (tabs ? box : $('open')).classList.add('sorting');
+    box.classList.add('sorting-here');
     c.classList.add('lifted');
     if (navigator.vibrate) { navigator.vibrate(8); }
     drag.frame = requestAnimationFrame(edgeScroll);
@@ -1141,7 +1216,12 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       var r = d.rects[i], theirs = r.top + r.height / 2, shift = 0;
       if (i < d.from && topEdge < theirs) { shift = room; to--; }
       if (i > d.from && bottomEdge > theirs) { shift = -room; to++; }
-      if (i !== d.from) { x.style.transform = shift ? axis + shift + 'px)' : ''; }
+      if (i === d.from) { return; }
+      x.style.transform = shift ? axis + shift + 'px)' : '';
+      // The card's round corners stay with whichever rows stand first and last for now.
+      var slot = i + (shift > 0 ? 1 : shift < 0 ? -1 : 0);
+      x.classList.toggle('first', slot === 0);
+      x.classList.toggle('last', slot === d.cards.length - 1);
     });
     d.to = to;
   }
@@ -1160,7 +1240,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     if (drag.y < top) { speed = -Math.ceil((top - drag.y) / 5); }
     // An item carried down to the lists and add field at the bottom scrolls the page on, as at the top.
     var low = h - edge, dock = $('dock');
-    // On All the add field is faded out, so the glass (and the edge) starts at the lists.
+    // On All the add field is faded out, so the edge starts at the lists.
     var shown = dock.classList.contains('bare') ? $('tabs') : dock;
     if (drag.tabs && rail.matches) { low = drag.box.getBoundingClientRect().bottom - 24; }
     else if (!drag.across && !rail.matches && dock.parentNode === document.body) { low = Math.min(low, shown.getBoundingClientRect().top + 34); }
@@ -1206,7 +1286,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     drag = null;
     cancelAnimationFrame(d.frame);
     if (d.tabs) {
-      d.box.classList.remove('sorting');
+      d.box.classList.remove('sorting', 'sorting-here');
       var ids = d.cards.map(function (x) { return +x.dataset.list; });
       ids.splice(d.to, 0, ids.splice(d.from, 1)[0]);
       if (d.to !== d.from) {
@@ -1267,6 +1347,10 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var box = $('pages');
     box.style.transform = 'translateX(' + dx + 'px)';
     box.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / window.innerWidth * 0.6));
+    // The highlight goes along to the tab the finger is turning to.
+    var next = order[order.indexOf(String(tab)) + (dx < 0 ? 1 : -1)];
+    var goal = next && (next === 'all' ? $('tabs').querySelector('.tab') : $('tabs').querySelector('.tab[data-list="' + next + '"]'));
+    placeMark(goal || null, Math.min(1, Math.abs(dx) / window.innerWidth));
   }
 
   function pageEnd() {
@@ -1276,10 +1360,11 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var order = pages(), dir = pg.dx < 0 ? 1 : -1, next = order[order.indexOf(String(tab)) + dir];
     var flicked = Math.abs(pg.speed) > 0.4 && (pg.speed < 0) === (dir === 1);
     if (next && (Math.abs(pg.dx) > window.innerWidth * 0.2 || flicked)) { turnTo(next, dir); return; }
+    placeMark();
     var box = $('pages'), from = { transform: box.style.transform, opacity: box.style.opacity };
     box.style.transform = '';
     box.style.opacity = '';
-    if (!still.matches) { box.animate([from, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }
+    if (!still.matches) { box.animate([from, { transform: 'none', opacity: 1 }], { duration: MOVE, easing: ARRIVE }); }
   }
 
   // Turning to another list: the old page's picture slides 24px towards
@@ -1308,8 +1393,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     if (!turnRules) { turnRules = document.head.appendChild(document.createElement('style')); }
     turnRules.textContent =
       '::view-transition-old(tx-page){--fx:' + (still.matches ? 0 : fromX) + 'px;--fo:' + fromO + ';--to:' + (still.matches ? 0 : fromX - dir * dx) + 'px;' +
-        'animation:cart-tx-out 170ms cubic-bezier(.4,0,1,1) both}' +
-      '::view-transition-new(tx-page){--dx:' + (dir * dx) + 'px;animation:cart-tx-in 280ms cubic-bezier(.2,.8,.2,1) both}';
+        'animation:cart-tx-out var(--state) var(--leave) both}' +
+      '::view-transition-new(tx-page){--dx:' + (dir * dx) + 'px;animation:cart-tx-in var(--move) var(--arrive) both}';
     var t = document.startViewTransition(show);
     t.finished.then(function () { if (turnRules) { turnRules.textContent = ''; } }, function () {});
   }
@@ -1368,26 +1453,26 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
   // Slides a card to rest open (-REVEAL) or shut (0), taking its button along.
   function settle(c, bin, to) {
-    c.style.transition = 'transform 260ms cubic-bezier(.2, .8, .2, 1)';
+    c.style.transition = 'transform var(--move) var(--arrive)';
     c.style.transform = to ? 'translateX(' + to + 'px)' : '';
-    bin.style.transition = 'width 260ms cubic-bezier(.2, .8, .2, 1)';
+    bin.style.transition = 'width var(--move) var(--arrive)';
     bin.style.width = Math.max(0, -to - 12) + 'px';
     bin.style.setProperty('--grow', to ? 1 : 0);
     bin.classList.remove('full');
     if (!to) {
-      setTimeout(function () { c.classList.remove('swiping'); c.style.transition = ''; bin.remove(); }, 270);
+      setTimeout(function () { c.classList.remove('swiping'); c.style.transition = ''; bin.remove(); }, MOVE + 10);
     }
   }
 
   function remove(c, bin) {
     var id = +c.dataset.id;
     swiped = null;
-    c.style.transition = 'transform 220ms ease-in, opacity 220ms ease-in';
+    c.style.transition = 'transform var(--state) var(--leave), opacity var(--state) var(--leave)';
     c.style.transform = 'translateX(-110%)';
     c.style.opacity = '0';
-    bin.style.transition = 'opacity 220ms ease-in';
+    bin.style.transition = 'opacity var(--state) var(--leave)';
     bin.style.opacity = '0';
-    setTimeout(function () { deleteLater(id); }, 220);
+    setTimeout(function () { deleteLater(id); }, STATE);
   }
 
   // Deleting takes the item away at once and offers Undo for five seconds, rather than asking first.

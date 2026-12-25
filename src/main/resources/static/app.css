@@ -1,42 +1,74 @@
-/* ── Atmosphere ─────────────────────────────────────────────────────────────
-   Manrope, a field of drifting light, and glass floating on it. The light is Cart's
-   pastel olive, with the three lights beside it turned the same way so the field reads
-   as light rather than a flat wash. It follows the phone: night when the system is
-   dark, a pale blue morning when it is light, with the same glass and the same light. */
+/* ── Cart's look ─────────────────────────────────────────────────────────────
+   Manrope over a field of faint drifting light (Cart's pastel olive and the greens beside it). It follows the phone:
+   night when the system is dark, a pale blue morning when it is light.
+
+   Three levels, each a visible step: the page, the card on it, and what is raised above both (the list tabs, the add
+   field, menus, the strip after a delete). Type is 28, 16, 15, 13 and 12 (12 only under a tab's figure) in the weights
+   500, 600 and 800. Corners are 12 for a control and 18 for a card. */
 :root {
     color-scheme: light dark;
     --night: #0B1214;
+    --card: #1F2C2F;
+    --card-hi: #263539;     /* a card pressed, opened or carried */
+    --raised: #2E3E43;
+    --well: rgba(0, 0, 0, .22);   /* a field or a box inside a card: a step down again */
+    --frame: rgba(255, 255, 255, .13);
+    --frame-lit: rgba(255, 255, 255, .22);   /* the top edge of something raised catches the light */
+    --line: rgba(255, 255, 255, .09);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    --raised-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 14px rgba(0, 0, 0, .34), 0 16px 36px rgba(0, 0, 0, .3);
     --text: #F5F0E6;
-    --soft: #ABA493;
+    --soft: #B4AE9F;
     --gold: var(--brand);   /* Cart's colour, and the only button that is lit */
     --gold-ink: var(--brand-ink);   /* the colour as text; brand.css darkens it on the light page */
-    --amber: #EB9F7A;  /* warm apricot (was sea green) */
-    --sun: #E8E3C2;    /* pale lime (was pale blue) */
-    --flame: #4A9A4F;  /* leaf green (was a deeper blue) */
+    --amber: #EB9F7A;
+    --sun: #E8E3C2;
+    --flame: #4A9A4F;
     --ember: #FF5A3C;  /* the launcher's down colour: something needs you */
-    --glass: rgba(255, 255, 255, .045);
-    --glass-edge: rgba(255, 255, 255, .10);
-    /* Lines and the faint fills of buttons and fields: white light on the night, ink on the morning. */
+    --ember-ink: #FFA593;
+    /* Lines and the faint fills of buttons: white light on the night, ink on the morning. */
     --lift: 255, 255, 255;
-    --glass-hi: rgba(255, 255, 255, .065);
-    --glass-touch: rgba(25, 25, 16, .42);
-    --menu-solid: rgb(27, 27, 18);
-    --shadow: rgba(0, 0, 0, .45);
-    --field-opacity: .5;
+    --field-opacity: .34;
+    /* A list's colour as a figure or a link on something raised: turned towards white (night) or black (morning)
+       until it reads at 4.5:1. A ring to tick is the colour itself at night and deeper in the morning. */
+    --ink-pull: #FFFFFF;
+    --ink-keep: 70%;
+    --ink-keep-on: 48%;
+    --ring-keep: 100%;
+
+    --r-control: 12px;
+    --r-card: 18px;
+
+    /* One scale of timings: a press, a small change of state, something that moves or opens. Things arrive on one
+       curve and leave on a quicker one; only the open tab's highlight springs. */
+    --press: 100ms;
+    --state: 180ms;
+    --move: 300ms;
+    --arrive: cubic-bezier(.2, .8, .2, 1);
+    --leave: cubic-bezier(.4, 0, 1, 1);
+    --spring: cubic-bezier(.3, 1.3, .45, 1);
 }
 @media (prefers-color-scheme: light) {
     :root {
-        --night: #EEF6F7;
+        --night: #D9E5E7;
+        --card: #FBFDFD;
+        --card-hi: #F1F7F7;
+        --raised: #FFFFFF;
+        --well: rgba(30, 62, 66, .06);
+        --frame: rgba(30, 62, 66, .17);
+        --frame-lit: rgba(30, 62, 66, .17);
+        --line: rgba(30, 62, 66, .12);
+        --card-shadow: 0 1px 2px rgba(30, 62, 66, .10), 0 4px 12px rgba(30, 62, 66, .07);
+        --raised-shadow: 0 1px 2px rgba(30, 62, 66, .14), 0 6px 14px rgba(30, 62, 66, .13), 0 16px 36px rgba(30, 62, 66, .13);
         --text: #1D200F;
-        --soft: #666252;
-        --glass: rgba(255, 255, 255, .58);
-        --glass-edge: rgba(71, 63, 22, .10);
+        --soft: #57564A;
+        --ember-ink: #B3321A;
         --lift: 50, 45, 18;
-        --glass-hi: rgba(255, 255, 255, .78);
-        --glass-touch: rgba(255, 255, 255, .66);
-        --menu-solid: #FFFFFF;
-        --shadow: rgba(71, 63, 22, .18);
-        --field-opacity: .34;
+        --field-opacity: .26;
+        --ink-pull: #000000;
+        --ink-keep: 90%;
+        --ink-keep-on: 80%;
+        --ring-keep: 32%;
     }
 }
 
@@ -78,7 +110,7 @@ body {
     animation: drift 48s ease-in-out infinite alternate;
 }
 /* When something goes wrong the whole room says so before you read the line. */
-.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; opacity: .56; }
+.field.fail { --gold: var(--ember); --sun: #FF7A46; --amber: #FF4D6A; opacity: .42; }
 @keyframes drift {
     from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
     to   { transform: translate3d(3%, 2%, 0) scale(1.1); }
@@ -123,7 +155,7 @@ body {
 }
 #pages::-webkit-scrollbar { display: none; }
 
-h1 { font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0; }
+h1 { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; margin: 0; }
 /* Cart's logo sits before the name at the height of its capitals: just the cart, no tile, in Cart's
    colour as text so it follows the phone's light or dark setting. */
 h1 { display: flex; align-items: center; gap: .3em; }
@@ -150,68 +182,50 @@ h1 .logo { height: calc(.8em * 64 / 56); aspect-ratio: 1; margin-inline: calc(.8
 html.ios-app .bar { padding-top: calc(clamp(14px, 4vw, 32px) + max(env(safe-area-inset-top), var(--safe-top-last, 0px)) + 1.75rem); }
 .barline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
-/* Section names read like the launcher's tile labels: small capitals with a lit pip. */
-h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: .2em;
-    text-transform: uppercase;
-    color: var(--soft);
-    margin: 36px 0 12px;
-}
-h2::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex: none;
-    background: var(--gold);
-    box-shadow: 0 0 8px var(--gold);
-}
+/* A section's name: a dot in the list's colour and a word you can read; the count beside it is a plain figure. */
+h2 { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 20px; color: var(--soft); margin: 0; }
+h2::before { content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c, var(--gold)); }
+h2 .n { font-weight: 500; font-variant-numeric: tabular-nums; }
+.head { margin: 28px 0 10px; padding: 0 2px; }
+#open > .head:first-child, #open > .ghost:first-child > .head:first-child { margin-top: 20px; }
 
-/* ── buttons ── glass, except the one you are most likely to want. */
+/* ── buttons ── quiet rounded rectangles, except the one you are most likely to want. */
 .btn {
     font: inherit;
     font-size: 15px;
-    font-weight: 500;
-    padding: 9px 16px;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .13);
+    font-weight: 600;
+    letter-spacing: -.01em;
+    line-height: 20px;
+    min-height: 40px;
+    padding: 9px 14px;
+    border-radius: var(--r-control);
+    border: 1px solid rgba(var(--lift), .15);
     background: rgba(var(--lift), .06);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
     display: inline-block;
     touch-action: manipulation;
-    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(.2, .8, .3, 1);
+    transition: background var(--state) ease, border-color var(--state) ease, transform var(--state) var(--arrive);
 }
-.btn:active { transform: scale(.985); transition-duration: 90ms; }
-.btn.primary {
-    background: var(--gold);
-    border-color: color-mix(in srgb, var(--gold) 70%, #ffffff);
-    color: #172008;
-    font-weight: 800;
-    letter-spacing: -.01em;
-}
-.btn:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
-.btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.btn:active { transform: scale(.97); transition-duration: var(--press); }
+.btn.primary { background: var(--gold); border-color: transparent; color: #172008; }
+.btn:disabled { opacity: .5; cursor: default; transform: none; }
+.btn:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 
-/* ── a problem: a lit strip with a left edge, a shape nothing else here has ── */
+/* ── a problem: the one block tinted in the warning colour ── */
 .notice {
-    margin-top: 18px;
+    margin-top: 16px;
     padding: 11px 14px;
-    border-radius: 12px;
-    border: 1px solid color-mix(in srgb, var(--ember) 34%, transparent);
-    border-left: 3px solid var(--ember);
-    background: color-mix(in srgb, var(--ember) 14%, transparent);
-    color: color-mix(in srgb, var(--ember) 65%, var(--text));
-    font-size: 14px;
+    border-radius: var(--r-control);
+    border: 1px solid color-mix(in srgb, var(--ember) 55%, var(--card));
+    background: color-mix(in srgb, var(--ember) 15%, var(--card));
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.4;
 }
 /* It fades in where it appears (a fade is fine with reduced motion too); the list keeps its place under it. */
-.notice:not([hidden]) { animation: cart-fade 200ms ease-out; }
+.notice:not([hidden]) { animation: cart-fade var(--state) ease-out; }
 /* Signed out: the message carries its own way back in. */
 .notice:has(.signin) { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
 .notice .signin { margin-left: auto; flex: none; min-height: 44px; }
@@ -228,23 +242,27 @@ h2::before {
     align-items: center;
     gap: 12px;
     padding: 6px 6px 6px 16px;
-    border-radius: 14px;
-    background: var(--menu-solid);
-    border: 1px solid rgba(var(--lift), .12);
-    box-shadow: 0 14px 40px var(--shadow);
-    animation: toast-in 220ms cubic-bezier(.2, .8, .2, 1);
+    border-radius: var(--r-card);
+    background: var(--raised);
+    border: 1px solid var(--frame);
+    border-top-color: var(--frame-lit);
+    box-shadow: var(--raised-shadow);
+    animation: toast-in var(--move) var(--arrive);
 }
 .toast[hidden] { display: none; }
 /* On a phone the dock keeps one height (the add field only fades on All), so the strip sits just above it. */
-body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
+body > .dock ~ .toast { bottom: calc(166px + env(safe-area-inset-bottom)); }
 .toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.toast .undo { flex: none; min-height: 44px; font-weight: 800; }
+.toast .undo { flex: none; min-height: 44px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .keys .toast { display: none; }
 
-/* ── cards: a glass tile, lit from below by the label's own colour ── */
-.list { display: grid; gap: 10px; position: relative; }
+/* ── a list: its things as the rows of one card ──
+   Each row draws its own piece of the card (the sides, and the corners when it is the first or the last), so a row can
+   be carried, swiped or slide down into Bought whole, and the rest close up behind it. */
+.list { display: grid; position: relative; border-radius: var(--r-card); box-shadow: var(--card-shadow); }
+#open, #bought { position: relative; }
 /* Swiping an item left uncovers a round delete button behind it, as on the iPhone. */
 .card { touch-action: pan-y pinch-zoom; }
 .card.swiping { z-index: 1; }
@@ -272,7 +290,7 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
     background: var(--ember);
     color: #fff;
     scale: var(--grow, 0);
-    transition: scale 120ms ease;
+    transition: scale var(--press) ease;
 }
 /* Swiped far enough to delete on letting go: the button jumps up to the card's edge. */
 .swipe-del.full { justify-content: flex-start; }
@@ -284,55 +302,45 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
     overflow: hidden;
     /* Clipped, so focusing a note or rename field inside an open card can never shift its contents sideways. */
     overflow: clip;
-    padding: 14px 16px;
-    border-radius: 18px;
-    background: var(--glass);
-    border: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    transition: border-color 220ms ease, background 220ms ease;
+    padding: 13px 14px;
+    background: var(--card);
+    border: 0 solid var(--frame);
+    border-width: 0 1px;
+    transition: background var(--state) ease;
 }
-.card::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -40%;
-    background: radial-gradient(45% 45% at 12% 105%, var(--c) 0%, transparent 70%);
-    opacity: .22;
-    pointer-events: none;
-}
+.list > .card:first-of-type, .card.first { border-top-width: 1px; border-top-left-radius: var(--r-card); border-top-right-radius: var(--r-card); }
+.list > .card:last-of-type, .card.last { border-bottom-width: 1px; border-bottom-left-radius: var(--r-card); border-bottom-right-radius: var(--r-card); }
+/* While one is carried the corners follow the rows' places, not their order (the page marks them first and last). */
+.list.sorting-here > .card:not(.first) { border-top-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.list.sorting-here > .card:not(.last) { border-bottom-width: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* A hairline between rows, starting under the names as on the iPhone. */
+.list > .card + .card::after { content: ''; position: absolute; top: 0; left: 51px; right: 0; height: 1px; background: var(--line); pointer-events: none; }
 
-/* ── adding: one glass field and the lit button ── */
+/* ── adding: one field and the lit button ── */
 .add { display: flex; gap: 8px; }
 
-/* The add field's own bar, fixed to the bottom like a message box, in the same glass as the
-   top bar; while the keyboard is open it sits right on top of the keys, without the home-bar gap. */
+/* The add field's own bar, fixed to the bottom like a message box; while the keyboard is open it sits right on top of
+   the keys, without the home-bar gap. */
 .dock {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 25;
-    /* 16px on top: the glass fades in over that much, and the field and button must stay clear of the fade. */
     padding: 16px calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 }
-/* Frosted glass like the bar at the top, with no line: it thins out over its first few pixels. The glass is its own
-   layer behind the dock, so the fade masks only the glass: a mask on the dock itself also cut away the suggestions
-   that open above it, leaving one half-faded row of the menu ("Buy again" included) on a phone.
-   The tint alone has to hide the list: the iPhone draws no blur on this layer, so at 45% the bought rows read
-   straight through the add field and the tabs. */
-.dock::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: color-mix(in srgb, var(--night) 90%, transparent);
-    -webkit-backdrop-filter: blur(22px) saturate(170%);
-    backdrop-filter: blur(22px) saturate(170%);
-    -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
-    mask-image: linear-gradient(to top, #000 calc(100% - 16px), transparent);
+/* Nothing is drawn behind the field and the tabs: the list itself fades out as it reaches them, so no half-hidden words
+   show between or under them, and the light behind the page runs on to the bottom edge. --dock is how much of the
+   page's foot they take. (A pane of glass stood here before; the iPhone drew no blur on it and the rows read through.) */
+#pages { --dock: 0px; }
+body:has(> .dock) #pages {
+    --dock: calc(152px + env(safe-area-inset-bottom));
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - var(--dock) - 14px), transparent calc(100% - var(--dock) + 14px));
+    mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - var(--dock) - 14px), transparent calc(100% - var(--dock) + 14px));
 }
+body:has(> .dock.bare) #pages { --dock: calc(96px + env(safe-area-inset-bottom)); }
+.keys body:has(> .dock) #pages { --dock: 66px; }
+.keys:has(#pages :focus) body:has(> .dock) #pages { --dock: -14px; }
 /* With the keyboard open the whole app is fitted into the part of the screen still showing: the
    title and lists at the top of it, the add field on top of the keys, the list scrolling between. */
 .keys .wrap { position: absolute; top: var(--shown-top, 0px); left: 0; right: 0; height: var(--shown-height, 100vh); }
@@ -349,91 +357,95 @@ body > .dock ~ .toast { bottom: calc(147px + env(safe-area-inset-bottom)); }
 .keys:has(#pages :focus) > body > .dock { display: none; }
 .keys .suggest { max-height: calc(var(--shown-height, 100vh) - 150px); }
 .dock[hidden] { display: none; }
-/* On a phone the lists run along the bottom like an iPhone tab bar, with the add field just above them (where iOS
-   puts a bar's accessory), both under the thumb. The row runs edge to edge and scrolls sideways; 6px around it keeps
-   the tabs' finger-sized hit areas whole. It ends 28px above the home bar: clear of the screen's rounded corner and
-   of the version tag's tap circle in the corner below it. */
-body > .dock { padding-top: 10px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
-body > .dock .tabs {
-    margin: 6px calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left));
-    padding: 6px calc(16px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left));
-}
-/* On All there is nothing to add to: the field fades and sinks a little in place, the glass lowers to the lists, and
+/* On a phone the lists stand in a raised bar near the bottom edge, like an iPhone tab bar, with the add field just above
+   it (where iOS puts a bar's accessory), both under the thumb. It ends 28px above the home bar: clear of the screen's
+   rounded corner and of the version tag's tap circle in the corner below it. */
+body > .dock { padding-top: 14px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+body > .dock .tabs { margin-top: 10px; }
+/* On All there is nothing to add to: the field fades and sinks a little in place, the list shows further down, and
    the lists themselves never move. Taps on the empty part go through to the page. */
-body > .dock .addbox { transition: opacity 240ms ease-out, translate 280ms cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+body > .dock .addbox { transition: opacity var(--state) ease-out, translate var(--move) var(--arrive), visibility 0s; }
 body > .dock.bare .addbox {
     opacity: 0;
     translate: 0 10px;
     visibility: hidden;
-    transition: opacity 160ms ease-in, translate 160ms ease-in, visibility 0s 160ms;
+    transition: opacity var(--state) var(--leave), translate var(--state) var(--leave), visibility 0s var(--state);
 }
 body > .dock.bare { pointer-events: none; }
 body > .dock.bare .tabs { pointer-events: auto; }
-body > .dock::before { transition: top 280ms cubic-bezier(.2, .8, .2, 1); }
-body > .dock.bare::before { top: 52px; }
-.keys > body > .dock::before { top: 0; }
 @media (prefers-reduced-motion: reduce) {
     body > .dock .addbox, body > .dock.bare .addbox { translate: none; }
-    body > .dock::before { transition: none; }
 }
 @media not all and (hover: hover) and (pointer: fine) {
-    #pages { padding-bottom: calc(194px + env(safe-area-inset-bottom)); }
+    #pages { padding-bottom: calc(212px + env(safe-area-inset-bottom)); }
 }
 .dock .addbox { max-width: 728px; margin: 0 auto; }
 /* Add is a round button with a plus, as tall as the field beside it. */
 .btn.round { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
 /* In the colour of the list it adds to. */
-.dock .btn.primary { background: var(--c, var(--gold)); border-color: color-mix(in srgb, var(--c, var(--gold)) 70%, #ffffff); }
+.dock .btn.primary { background: var(--c, var(--gold)); }
 .input {
     flex: 1;
     min-width: 0;
     font: inherit;
     font-size: 16px;   /* below 16px iOS Safari zooms the page on focus */
     padding: 10px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .13);
-    background: rgba(var(--lift), .06);
+    border-radius: var(--r-control);
+    border: 1px solid var(--frame);
+    background: var(--well);
     color: var(--text);
-    transition: border-color 200ms ease, background 200ms ease;
+    transition: border-color var(--state) ease;
 }
-.input::placeholder { color: var(--soft); font-weight: 300; }
-.input:focus { outline: none; border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: rgba(var(--lift), .08); }
+.input::placeholder, .note::placeholder { color: var(--soft); opacity: 1; }
+.input:focus { outline: none; border-color: var(--c-ink, var(--gold-ink)); }
+/* Floating over the list, the add field is raised like the tabs under it. */
+.dock .input { background: var(--raised); border-color: var(--frame); border-top-color: var(--frame-lit); box-shadow: var(--raised-shadow); }
+.dock .input:focus { border-color: var(--c-ink, var(--gold-ink)); }
+.dock .btn.round { box-shadow: var(--raised-shadow); }
 
 /* ── a thing to buy ── */
-.card.open { border-color: rgba(var(--lift), .16); }
+/* Opened, a row and what it holds are one lit block, faintly in the list's colour. */
+.card.open { background: color-mix(in srgb, var(--c) 7%, var(--card-hi)); }
 .row { display: flex; align-items: center; gap: 12px; }
 
 /* Holding an item picks it up: a long press must not select its text or open the phone's menu. */
 #open .row, #bought .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #open .row input { -webkit-user-select: text; user-select: text; }
 /* While one is carried, the others slide aside to make room… */
-#open.sorting .card { transition: transform 260ms cubic-bezier(.2, .8, .2, 1), border-color 220ms ease, background 220ms ease; }
+#open.sorting .card { transition: transform var(--move) var(--arrive), background var(--state) ease; }
 /* …and the carried one rises a little off the page and follows the finger without lag. */
-#open.sorting .card.lifted {
+#open.sorting .list > .card.lifted {
     z-index: 2;
-    scale: 1.03;
-    background: var(--glass-hi);
-    border-color: rgba(var(--lift), .22);
-    box-shadow: 0 18px 40px var(--shadow);
+    scale: 1.02;
+    border-width: 1px;
+    border-radius: var(--r-control);
+    background: var(--raised);
+    box-shadow: var(--raised-shadow);
     cursor: grabbing;
-    transition: scale 200ms cubic-bezier(.2, .8, .2, 1), box-shadow 200ms ease, background 200ms ease;
+    transition: scale var(--state) var(--arrive), box-shadow var(--state) ease, background var(--state) ease;
 }
+#open.sorting .card.lifted::after { opacity: 0; }
 .card.settling { z-index: 2; }
+/* What a redraw took away (a row deleted, an opened row closing) finishes its move on a layer of its own. */
+.parting { position: absolute; pointer-events: none; }
+.parting.over { z-index: 1; }
 /* List tabs are put in order the same way, sideways. */
 #tabs .tab[data-list] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#tabs.sorting .tab { transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
+#tabs.sorting .tab { transition: transform var(--move) var(--arrive); }
+#tabs.sorting .tab.on { background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--raised)); }
+#tabs.sorting .mark-on { opacity: 0; }
 #tabs.sorting .tab.lifted {
-    position: relative;
     z-index: 2;
-    scale: 1.06;
-    box-shadow: 0 10px 24px var(--shadow);
+    scale: 1.04;
+    background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--raised));
+    box-shadow: var(--raised-shadow);
     cursor: grabbing;
-    transition: scale 200ms cubic-bezier(.2, .8, .2, 1), box-shadow 200ms ease;
+    transition: scale var(--state) var(--arrive), box-shadow var(--state) ease;
 }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
-.title { font-weight: 800; font-size: 16px; letter-spacing: -.01em; line-height: 1.35; overflow-wrap: anywhere; }
-.title.edit { padding: 4px 10px; font-weight: 800; font-size: 17px; }
-.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--soft); font-size: 13px; font-weight: 300; }
+.title { font-weight: 600; font-size: 16px; letter-spacing: -.01em; line-height: 24px; overflow-wrap: anywhere; }
+.title.edit { width: 100%; margin: -4px 0; padding: 3px 10px; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 2px; color: var(--soft); font-size: 13px; }
 
 /* The round tick that marks a thing bought. */
 .tick {
@@ -447,7 +459,7 @@ body > .dock.bare::before { top: 52px; }
     display: grid;
     place-items: center;
     padding: 0;
-    transition: background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+    transition: background var(--state) ease, border-color var(--state) ease;
 }
 .tick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .tick::after { content: ''; width: 9px; height: 5px; border-left: 2px solid transparent; border-bottom: 2px solid transparent; transform: translateY(-1px) rotate(-45deg); }
@@ -455,19 +467,19 @@ body > .dock.bare::before { top: 52px; }
 .tick.on::after { border-color: #142008; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.tools .btn { padding: 5px 12px; font-size: 13px; border-radius: 10px; }
-.btn.danger { color: color-mix(in srgb, var(--ember) 80%, var(--text)); }
+.btn.danger { color: var(--ember-ink); }
 
 /* An empty list: a round mark in the list's colour (a tick when all is bought, a plus when nothing is there yet),
-   a short title and at most one short line. */
-.empty { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 10px 0; color: var(--text); }
-.empty .mark { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-  background: color-mix(in srgb, var(--c-ink, var(--gold-ink)) 16%, transparent); }
-.empty.done .mark::after { content: ''; width: 12px; height: 6px; border-left: 2.5px solid var(--c-ink, var(--gold-ink));
-  border-bottom: 2.5px solid var(--c-ink, var(--gold-ink)); transform: translateY(-2px) rotate(-45deg); }
-.empty.new .mark::after { content: '+'; color: var(--c-ink, var(--gold-ink)); font-size: 22px; font-weight: 300; line-height: 1; }
-.empty b { font-weight: 800; font-size: 16px; }
-.empty .line { grid-column: 2; color: var(--soft); font-size: 13px; font-weight: 300; }
+   a short title and at most one short line, in the card its things would stand in. */
+.empty { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; padding: 14px; color: var(--text);
+  background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
+.empty .mark { grid-row: span 2; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; position: relative;
+  background: color-mix(in srgb, var(--c-ink, var(--gold-ink)) 18%, transparent); color: var(--c-ink, var(--gold-ink)); }
+.empty.done .mark::after { content: ''; width: 12px; height: 6px; border-left: 2.5px solid; border-bottom: 2.5px solid; transform: translateY(-2px) rotate(-45deg); }
+.empty.new .mark::before, .empty.new .mark::after { content: ''; grid-area: 1 / 1; width: 14px; height: 2.5px; border-radius: 2px; background: currentColor; }
+.empty.new .mark::after { transform: rotate(90deg); }
+.empty b { font-weight: 600; font-size: 16px; line-height: 22px; }
+.empty .line { grid-column: 2; color: var(--soft); font-size: 13px; line-height: 18px; }
 .empty:not(:has(.line)) .mark { grid-row: auto; }
 
 a { color: var(--gold-ink); }
@@ -475,17 +487,24 @@ a { color: var(--gold-ink); }
 /* ── Cart ── */
 
 /* Each list's colour (.c-lime and the rest) comes from /palette.css, drawn from ListColour.java. */
-.card .tick { border-color: color-mix(in srgb, var(--c) 60%, rgba(var(--lift), .3)); }
+.card .tick { border-color: color-mix(in srgb, var(--c) var(--ring-keep), var(--c-ink, var(--c))); }
 .card .tick.on { background: var(--c); border-color: var(--c); }
 
-/* The lists, as a row of tabs under the name; it scrolls sideways when there are many. */
+/* The lists: one raised bar. Each tab is the number still to buy in the list's own colour over its name (a dot in that
+   colour when nothing is left), and a single highlight slides to the open one. It scrolls sideways when there are more
+   than fit. */
 .tabs {
+    position: relative;
     display: flex;
-    gap: 6px;
-    /* 4px more room above and below than the tabs show, so their finger-sized hit areas aren't cut off;
-       the margin above and the bar's padding below give it back, so nothing on screen moves. */
-    margin: 8px calc(-1 * (50vw - 50%)) 0;
-    padding: 6px calc(50vw - 50%);
+    gap: 2px;
+    width: max-content;
+    max-width: 100%;
+    padding: 5px;
+    border-radius: var(--r-card);
+    background: var(--raised);
+    border: 1px solid var(--frame);
+    border-top-color: var(--frame-lit);
+    box-shadow: var(--raised-shadow);
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -493,51 +512,67 @@ a { color: var(--gold-ink); }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
     flex: none;
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 7px;
+    justify-content: center;
+    min-width: 46px;
+    height: 46px;
     font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 6px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(var(--lift), .12);
-    background: rgba(var(--lift), .05);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    padding: 0 9px;
+    border-radius: var(--r-control);
+    border: 0;
+    background: none;
     color: var(--soft);
     cursor: pointer;
     white-space: nowrap;
     touch-action: manipulation;
-    transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+    transition: color var(--state) ease;
 }
-.tab .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--gold)); flex: none; }
-.tab .count { font-size: 12px; font-weight: 800; opacity: .75; }
-.tab.on {
-    color: var(--text);
-    background: color-mix(in srgb, var(--c, var(--gold)) 16%, transparent);
-    border-color: color-mix(in srgb, var(--c, var(--gold)) 55%, transparent);
+.tab .top { display: grid; place-items: center; height: 20px; min-width: 14px; font-size: 16px; line-height: 20px; color: color-mix(in srgb, var(--c-ink, var(--text)) var(--ink-keep), var(--ink-pull)); font-variant-numeric: tabular-nums; }
+.tab .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--gold)); opacity: .7; }
+.tab.on { color: var(--text); }
+.tab.on .pip { opacity: 1; }
+.tab.on .top { color: color-mix(in srgb, var(--c-ink, var(--text)) var(--ink-keep-on), var(--ink-pull)); }
+.tab:not([data-list]) .top { color: var(--text); }
+.tab.new .top { color: var(--soft); }
+/* The open tab's highlight. It stays in the bar through every redraw, so it slides instead of jumping, and it follows
+   the finger while a page is swiped. */
+.mark-on {
+    position: absolute;
+    top: 5px;
+    left: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: var(--r-control);
+    background: color-mix(in srgb, var(--c-ink, var(--gold-ink)) 18%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-ink, var(--gold-ink)) 38%, transparent);
+    pointer-events: none;
+    transition: translate var(--move) var(--spring), width var(--move) var(--spring), background var(--state) ease, box-shadow var(--state) ease;
 }
-.tab.on .pip { box-shadow: 0 0 8px var(--c, var(--gold)); }
-.tab.new { padding: 6px 11px; }
-.tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.mark-on.held { transition: none; }
+.tab:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -2px; }
 .tabinput {
     flex: none;
     width: 150px;
+    height: 46px;
     font: inherit;
     font-size: 16px;
     padding: 4px 12px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
-    background: rgba(var(--lift), .08);
+    border-radius: var(--r-control);
+    border: 1px solid var(--gold-ink);
+    background: var(--well);
     color: var(--text);
     outline: none;
 }
 
-/* With a mouse the add field sits in the top bar under the tabs (moved there by the page), so it
-   drops its own glass and its suggestions open downwards, best match again nearest the field. */
-/* Static, so the glass layer behind it fills the top bar instead: there is none. The lists come first there, under
-   the name, and the add field below them; on All it is not there at all. */
-.bar .dock { position: static; padding: 8px 0 0; display: flex; flex-direction: column; }
-.bar .dock::before { content: none; }
+/* With a mouse the add field sits in the top bar (moved there by the page): the lists first, under the name, and the
+   add field below them, its suggestions opening downwards, best match again nearest the field. On All it is not there
+   at all. */
+.bar .dock { position: static; padding: 14px 0 0; display: flex; flex-direction: column; gap: 12px; }
 .bar .dock .tabs { order: -1; }
 .bar .dock.bare .addbox { display: none; }
 .bar .suggest { bottom: auto; top: calc(100% + 6px); flex-direction: column; max-height: min(60vh, 420px); }
@@ -561,13 +596,18 @@ a { color: var(--gold-ink); }
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 5px;
-    background: var(--menu-solid);
-    border: 1px solid rgba(var(--lift), .12);
-    border-radius: 14px;
-    box-shadow: 0 14px 40px var(--shadow);
+    background: var(--raised);
+    border: 1px solid var(--frame);
+    border-top-color: var(--frame-lit);
+    border-radius: var(--r-card);
+    box-shadow: var(--raised-shadow);
+    transform-origin: 50% 100%;
+    transition: opacity var(--state) var(--arrive), translate var(--state) var(--arrive), display var(--state) allow-discrete;
 }
-.suggest[hidden] { display: none; }
-.suggest .hint { order: 1; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); padding: 6px 10px 4px; }
+/* It rises out of the field and sinks back into it. */
+.suggest[hidden] { display: none; opacity: 0; translate: 0 8px; pointer-events: none; }
+@starting-style { .suggest:not([hidden]) { opacity: 0; translate: 0 8px; } }
+.suggest .hint { order: 1; font-size: 13px; font-weight: 600; color: var(--soft); padding: 8px 11px 4px; }
 .pick {
     display: flex;
     align-items: center;
@@ -575,96 +615,69 @@ a { color: var(--gold-ink); }
     width: 100%;
     text-align: left;
     font: inherit;
-    padding: 10px;
+    padding: 10px 11px;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--r-control);
     background: none;
     color: var(--text);
     cursor: pointer;
 }
-.pick .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.pick .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 .pick .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick .what b { font-weight: 800; }
-.pick .meta { flex: none; font-size: 12px; font-weight: 300; color: var(--soft); }
+.pick .meta { flex: none; font-size: 13px; color: var(--soft); }
 .pick.on { background: rgba(var(--lift), .09); }
 
-/* A section's name. */
-.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 26px 0 10px; }
-.head h2 { margin: 0; }
-.head h2 .n { margin-left: .5em; font-weight: 300; opacity: .6; }
-.head h2::before { background: var(--c, var(--gold)); box-shadow: 0 0 8px var(--c, var(--gold)); }
-
-#open .card { padding: 12px 14px; }
 /* The tiny marks after a name: a note, a photo. Only what is there; the rest opens on a tap. */
-.marks { display: inline-flex; gap: 4px; margin-left: 7px; vertical-align: .5px; color: var(--soft); opacity: .8; }
+.marks { display: inline-flex; gap: 4px; margin-left: 7px; vertical-align: .5px; color: var(--soft); }
 .marks svg { display: block; }
 
-/* Buy again: what this list is bought most, as pills that put one back with a tap. */
-.shelf { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Buy again: what this list is bought most, as buttons in even columns that put one back with a tap. */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 .again {
-    position: relative;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    max-width: 100%;
-    padding: 0 14px 0 11px;
+    gap: 9px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 5px 12px 5px 14px;
     font: inherit;
     font-size: 15px;
     font-weight: 600;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--c) 40%, rgba(var(--lift), .12));
-    background: color-mix(in srgb, var(--c) 10%, var(--glass-touch));
+    letter-spacing: -.01em;
+    line-height: 18px;
+    text-align: left;
+    border-radius: var(--r-control);
+    border: 1px solid var(--frame);
+    background: var(--card);
+    box-shadow: var(--card-shadow);
     color: var(--text);
     cursor: pointer;
     touch-action: manipulation;
-    transition: background 160ms ease, border-color 160ms ease, transform 160ms cubic-bezier(.2, .8, .3, 1);
+    transition: background var(--state) ease, transform var(--state) var(--arrive);
 }
 .again svg { flex: none; color: var(--c-ink, var(--c)); }
-.again span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.again::before { content: ''; position: absolute; top: -4px; bottom: -4px; left: 0; right: 0; }
-.again:active { background: color-mix(in srgb, var(--c) 22%, var(--glass-touch)); transform: scale(.97); transition-duration: 60ms; }
-.again:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.again span { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.again:active { background: var(--card-hi); transform: scale(.97); transition-duration: var(--press); }
+.again:focus-visible { outline: 2px solid var(--c-ink, var(--c)); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-    .again:hover { background: color-mix(in srgb, var(--c) 18%, var(--glass-touch)); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+    .again:hover { background: var(--card-hi); }
 }
 
-/* Bought: below what is still to buy, newest first, as one quiet grouped list (the iPhone's inset list) rather than a
-   card each, so the history reads as history and takes a fifth less room. Rows fade a little the further down, never
-   below easy reading. */
-#bought .list {
-    gap: 0;
-    border-radius: 18px;
-    background: var(--glass);
-    border: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-}
-.card.bought {
-    padding: 11px 14px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    opacity: calc(.7 + .3 * var(--fade, 1));
-    transition: opacity 300ms ease, background 220ms ease;
-}
-#bought .card:first-of-type { border-radius: 17px 17px 0 0; }
-#bought .card:last-of-type { border-radius: 0 0 17px 17px; }
-#bought .card:only-of-type { border-radius: 17px; }
-/* A hairline between rows, starting under the names as on the iPhone. */
-#bought .card + .card::after { content: ''; position: absolute; top: 0; left: 50px; right: 0; height: 1px; background: rgba(var(--lift), .09); pointer-events: none; }
-.card.bought.open { opacity: 1; background: rgba(var(--lift), .04); }
-.card.bought::before { display: none; }
-.card.bought .title { font-weight: 500; font-size: 15px; color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 55%, transparent); }
-.card.bought .tick { width: 22px; height: 22px; }
+/* Bought: below what is still to buy, newest first, in the same kind of card. What is done reads as done by three
+   signs: struck through, greyed and lighter, with a full quiet tick. Rows fade a little the further down (their
+   contents, not the card), never below easy reading. */
+.card.bought { padding-block: 10px; }
+.card.bought > * { opacity: calc(.82 + .18 * var(--fade, 1)); }
+.card.bought.open > * { opacity: 1; }
+.card.bought .title { font-weight: 500; font-size: 15px; color: var(--soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--soft) 60%, transparent); }
+.card.bought .tick { width: 22px; height: 22px; margin-inline: 2px; }
 /* Bought ticks are quieter than the rings still to tick, so what is left to buy stays the loudest thing. */
-.card.bought .tick.on { opacity: .6; }
-.listname { color: var(--c-ink); font-weight: 500; }
+.card.bought .tick.on { background: color-mix(in srgb, var(--c) 50%, var(--card)); border-color: transparent; }
+.listname { color: color-mix(in srgb, var(--c-ink) var(--ink-keep), var(--ink-pull)); }
 
 /* Opened up: the note, the photo, and what can be done to it. */
-.detail { margin: 12px 0 2px 38px; display: grid; gap: 12px; }
+.detail { margin: 10px 0 3px 38px; display: grid; gap: 14px; }
 .note {
     width: 100%;
     min-height: 64px;
@@ -674,11 +687,11 @@ a { color: var(--gold-ink); }
     font-weight: 500;
     line-height: 1.45;
     padding: 9px 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .12);
-    background: rgba(var(--lift), .05);
+    border-radius: var(--r-control);
+    border: 1px solid var(--frame);
+    background: var(--well);
     color: var(--text);
-    transition: border-color 200ms ease, background 200ms ease;
+    transition: border-color var(--state) ease;
 }
 .notetext {
     font-size: 16px;
@@ -687,22 +700,47 @@ a { color: var(--gold-ink); }
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     color: var(--text);
-    padding: 0 2px;
 }
-.notetext a { color: var(--c-ink, var(--c)); text-decoration: underline; text-underline-offset: 2px; }
-.note::placeholder { color: var(--soft); font-weight: 300; }
-.note:focus { outline: none; border-color: color-mix(in srgb, var(--c) 60%, transparent); background: rgba(var(--lift), .08); }
+.notetext a { color: color-mix(in srgb, var(--c-ink, var(--c)) var(--ink-keep), var(--ink-pull)); text-decoration: underline; text-underline-offset: 2px; }
+.note:focus { outline: none; border-color: var(--c-ink, var(--c)); }
 .photo {
     display: block;
     max-width: 100%;
     max-height: 260px;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .12);
+    border-radius: var(--r-control);
+    border: 1px solid var(--frame);
     cursor: zoom-in;
     object-fit: cover;
 }
 .fileinput { display: none; }
-.moveto { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; min-width: 0; }
+.moveto { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; flex: 1; min-width: 0; }
+/* One of the lists this thing can be on: a ring in the list's colour, filled and ticked (with a tint) when it is. */
+.onlist {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    border-radius: var(--r-control);
+    border: 1px solid rgba(var(--lift), .15);
+    background: none;
+    color: var(--soft);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background var(--state) ease, border-color var(--state) ease, color var(--state) ease;
+}
+.onlist .ring { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--c) var(--ring-keep), var(--c-ink, var(--c))); display: grid; place-items: center; }
+.onlist .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onlist.on { color: var(--text); background: color-mix(in srgb, var(--c) 16%, transparent); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+.onlist.on .ring { background: var(--c); border-color: var(--c); }
+.onlist.on .ring::after { content: ''; width: 6px; height: 3px; border-left: 2px solid #142008; border-bottom: 2px solid #142008; transform: translateY(-1px) rotate(-45deg); }
+.onlist:active { background: rgba(var(--lift), .1); transition-duration: var(--press); }
+.onlist:focus-visible { outline: 2px solid var(--c-ink, var(--c)); outline-offset: 2px; }
 /* The lists on the left, the camera on the right of the same line. */
 .listhead { display: flex; align-items: flex-start; gap: 10px; }
 .listhead .iconbtn { margin-left: auto; flex: none; }
@@ -712,14 +750,14 @@ a { color: var(--gold-ink); }
     width: 40px;
     height: 40px;
     padding: 0;
-    border-radius: 12px;
-    border: 1px solid rgba(var(--lift), .13);
+    border-radius: var(--r-control);
+    border: 1px solid rgba(var(--lift), .15);
     background: rgba(var(--lift), .06);
     color: var(--text);
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    transition: background 160ms ease;
+    transition: background var(--state) ease;
 }
 .iconbtn:active { background: rgba(var(--lift), .14); }
 /* A photo, with a small cross on its corner that takes it away. */
@@ -740,7 +778,6 @@ a { color: var(--gold-ink); }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.moveto .tab { min-height: 36px; padding: 0 12px; font-size: 13px; }
 
 /* A photo looked at full size: over everything, a tap anywhere closes it. */
 .viewer {
@@ -754,11 +791,11 @@ a { color: var(--gold-ink); }
     background: rgba(0, 0, 0, .86);
     cursor: zoom-out;
 }
-.viewer img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+.viewer img { max-width: 100%; max-height: 100%; border-radius: var(--r-control); }
 
 /* The list's own settings, at the very end of the page. */
-.listtools { margin-top: 40px; display: grid; gap: 12px; }
-.listtools .listrename { flex: none; width: 100%; font-weight: 800; }
+.listtools .panel { display: grid; gap: 16px; padding: 14px; background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
+.listtools .listrename { flex: none; width: 100%; font-weight: 600; }
 .swatches { display: flex; flex-wrap: wrap; gap: 12px; }
 .swatch {
     width: 32px;
@@ -769,13 +806,13 @@ a { color: var(--gold-ink); }
     cursor: pointer;
     padding: 0;
 }
-.swatch.on { border-color: var(--text); box-shadow: 0 0 10px var(--c); }
+.swatch.on { box-shadow: inset 0 0 0 3px var(--card); border-color: var(--c); }
 
 /* Finger-sized: every small control takes taps across at least 44pt (Apple's minimum) through an invisible
    layer around it, so the ticks, tabs and buttons keep their look. Neighbours are spaced so these layers
    meet without overlapping. */
-.tick, .tab, .tools .btn, .iconbtn, .unphoto, .swatch { position: relative; }
-.tick::before, .tab::before, .tools .btn::before, .iconbtn::before, .unphoto::before, .swatch::before {
+.tick, .tab, .onlist, .tools .btn, .iconbtn, .swatch { position: relative; }
+.tick::before, .onlist::before, .tools .btn::before, .iconbtn::before, .unphoto::before, .swatch::before {
     content: '';
     position: absolute;
     top: min(0px, calc((100% - 44px) / 2));
@@ -784,29 +821,22 @@ a { color: var(--gold-ink); }
     right: min(0px, calc((100% - 44px) / 2));
 }
 
-/* Touch: backdrop blur over an animating field is the one expensive thing here;
-   a phone gets tinted glass instead, as on the launcher. */
-@media (hover: none) {
-    .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .card { background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
-    .card::before { opacity: .26; }
-    #bought .list { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-touch); border-color: rgba(var(--lift), .13); }
-}
-
 /* Hover only where there is a real pointer. On a phone a tap leaves :hover on until the next tap
    elsewhere, so there the same look comes from :active instead: only while the finger is down,
    and quick to appear so even a short tap shows it. */
 @media (hover: hover) and (pointer: fine) {
-    .iconbtn:hover { background: rgba(var(--lift), .12); }
-    .btn:not(.primary):hover { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); }
-    .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 45%, transparent); transform: translateY(-1px); }
-    .dock .btn.primary:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--c, var(--gold)) 45%, transparent); }
-    .card:hover { background: var(--glass-hi); border-color: rgba(var(--lift), .16); }
-    .tick:hover { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); }
+    .iconbtn:hover, .btn:not(.primary):hover { background: rgba(var(--lift), .12); }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .card:not(.open):hover { background: var(--card-hi); }
+    .tick:hover { border-color: var(--c, var(--gold)); }
+    .tab:hover, .onlist:hover { color: var(--text); }
+    .pick:hover { background: rgba(var(--lift), .07); }
 }
-.btn:not(.primary):active { background: rgba(var(--lift), .10); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
-.card:has(.grow:active) { background: var(--glass-hi); border-color: rgba(var(--lift), .16); transition-duration: 60ms; }
-.tick:active { border-color: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 40%, transparent); transition-duration: 60ms; }
+.btn:not(.primary):active { background: rgba(var(--lift), .14); }
+.card:has(.grow:active) { background: var(--card-hi); transition-duration: var(--press); }
+.tick:active { border-color: var(--c, var(--gold)); background: color-mix(in srgb, var(--c, var(--gold)) 35%, transparent); transition-duration: var(--press); }
+.tab:active { color: var(--text); transition-duration: var(--press); }
+.pick:active { background: rgba(var(--lift), .09); }
 
 /* ── Turning to another list: only pictures move (see turnTo); the bars, the tabs and the version tag stay still ── */
 :root { view-transition-name: none; }
@@ -824,38 +854,28 @@ a { color: var(--gold-ink); }
 @keyframes cart-tx-in { from { opacity: 0; transform: translateX(var(--dx)); } }
 
 /* A photo opens and closes with a short fade; the strip after a delete fades away too. */
-.viewer { animation: cart-fade 200ms ease-out; }
-.viewer img { animation: cart-zoom 260ms cubic-bezier(.2, .8, .2, 1); }
-.viewer.closing, .toast.closing { animation: cart-fade 160ms ease-in reverse forwards; }
+.viewer { animation: cart-fade var(--state) ease-out; }
+.viewer img { animation: cart-zoom var(--move) var(--arrive); }
+.viewer.closing, .toast.closing { animation: cart-fade var(--state) ease-out reverse forwards; }
 @keyframes cart-fade { from { opacity: 0; } }
 @keyframes cart-zoom { from { transform: scale(.94); } }
 /* Added again while already on the list: the card that is there lights up twice. */
-.card.again { animation: cart-again 1100ms ease-out; }
-@keyframes cart-again {
-    0%, 50%, 100% { border-color: var(--glass-edge); }
-    20%, 70% { border-color: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent); }
-}
+.card.again { animation: cart-again 360ms ease-in-out 2; }
+@keyframes cart-again { 50% { background: color-mix(in srgb, var(--c) 34%, var(--card)); } }
 
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
     .viewer, .viewer img { animation-name: cart-fade; }
-    .btn, .btn.primary:hover, .btn:active { transition: none; transform: none; }
-    #open.sorting .card, #open.sorting .card.lifted, #tabs.sorting .tab, #tabs.sorting .tab.lifted { transition: none; scale: none; }
+    .btn, .btn:active, .again:active { transition: none; transform: none; }
+    .mark-on { transition: none; }
+    .suggest[hidden] { translate: none; }
+    #open.sorting .card, #open.sorting .list > .card.lifted, #tabs.sorting .tab, #tabs.sorting .tab.lifted { transition: none; scale: none; }
 }
-
-@media (hover: hover) and (pointer: fine) {
-    .tab:hover { color: var(--text); border-color: rgba(var(--lift), .22); }
-    .pick:hover { background: rgba(var(--lift), .07); }
-    .card .tick:hover { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
-}
-.tab:active { color: var(--text); border-color: rgba(var(--lift), .22); transition-duration: 60ms; }
-.pick:active { background: rgba(var(--lift), .07); }
-.card .tick:active { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
 
 /* ── Faint shapes where the lists will appear, until the first answer, with a soft shine sweeping across ──
    The same block as every other osmosis app; the shapes sit in the real tab and card classes, so nothing moves when the lists arrive. */
 .ghost { display: contents; pointer-events: none; }
-i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: 7px;
+i.g { display: block; position: relative; overflow: hidden; width: var(--w, 100%); height: var(--h, 14px); border-radius: 6px;
     background: color-mix(in srgb, currentColor 9%, transparent); }
 /* The shine is a sheet three bars wide slid across by a transform, so it runs on the graphics chip
    and keeps gliding while the page is busy loading. */
@@ -876,6 +896,8 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     #pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; align-content: start; }
     #open { grid-column: 1; }
     .side { display: block; grid-column: 2; }
+    /* The columns' first headings stand on one line. */
+    #bought > .head:first-child, #bought:empty + .listtools > .head:first-child, .opencol > .head:first-child { margin-top: 20px; }
     /* The add field and the lists stay over the page's column, not across the whole window: the add field above what it
        adds to, the lists starting at the column's left edge. */
     .dock .addbox { margin: 0; max-width: calc((100% - 24px) / 2); }
@@ -891,8 +913,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     .bar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 28px; }
     .bar .dock { display: contents; }
     .barline { order: -2; }
-    .bar .tabs { margin: 0; padding: 6px 4px; }
-    .bar .addbox { grid-column: 1 / -1; margin: 10px 0 0; width: calc((100% - 48px) / 3); max-width: none; }
+    .bar .addbox { grid-column: 1 / -1; margin: 14px 0 0; width: calc((100% - 48px) / 3); max-width: none; }
     .bar .notice { grid-column: 1 / -1; margin-top: 12px; }
     .keys .bar .suggest { max-height: calc(var(--shown-height, 100vh) - 150px); }
     #pages { grid-template-columns: repeat(3, minmax(0, 1fr)); container-type: size; padding-bottom: 0; }
@@ -908,8 +929,6 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
         scrollbar-width: none; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
     .side::-webkit-scrollbar { display: none; }
     #open .list, #open .shelf { break-inside: avoid; }
-    /* In columns Chrome lets a card's glow leak past "clip" as a faint band at the top of the page; "hidden" holds it in. */
-    #open .card { overflow: hidden; }
     .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
 
@@ -919,7 +938,6 @@ html { --z: 1; }
 @media (min-width: 1800px) and (min-height: 1000px) {
     body, .wrap { height: calc(100dvh / var(--z)); }
     #pages { margin-left: calc(50% - 50vw / var(--z)); margin-right: calc(50% - 50vw / var(--z)); padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%); }
-    .tabs { margin-left: calc(50% - 50vw / var(--z)); margin-right: calc(50% - 50vw / var(--z)); padding-left: calc(50vw / var(--z) - 50%); padding-right: calc(50vw / var(--z) - 50%); }
 }
 
 /* Big monitors and TVs: the page grows as a whole to fill the screen. */
@@ -938,8 +956,7 @@ html { --z: 1; }
     /* The name takes only the left column's top, so the lists to buy have the whole height. */
     .bar { position: absolute; top: 0; left: max(16px, calc(env(safe-area-inset-left) + 8px)); width: var(--left); padding: 0; }
     .barline { height: 48px; }
-    h1 { font-size: 22px; }
-    .notice { margin-top: 0; padding: 8px 12px; background: color-mix(in srgb, var(--ember) 14%, var(--menu-solid)); }
+    .notice { margin-top: 0; padding: 8px 12px; font-size: 13px; }
     #pages { container-type: size; display: grid; grid-template-columns: var(--left) minmax(0, 1fr); column-gap: var(--gap);
         grid-template-rows: auto; align-items: start; align-content: start; margin: 0 -6px; padding: 0 6px; }
     .side { display: block; grid-column: 1; grid-row: 1; position: sticky; top: 48px; margin-top: 48px; height: calc(100cqh - 48px);
@@ -949,34 +966,32 @@ html { --z: 1; }
     .wrap:has(#problem:not([hidden])) .side { top: 124px; margin-top: 124px; height: calc(100cqh - 124px); }
     #open { grid-column: 2; grid-row: 1; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
     .head { margin: 20px 0 8px; }
-    .head:first-child { margin-top: 14px; }
+    #open > .head:first-child, #open > .ghost:first-child > .head:first-child { margin-top: 14px; }
     .side .head:first-child { margin-top: 8px; }
-    #open .list { gap: 8px; }
-    #open .card { padding: 9px 14px; }
+    #open .card { padding-block: 10px; }
     .row { flex-direction: row-reverse; }
-    #bought .card + .card::after { left: 14px; }
+    .list > .card + .card::after { left: 14px; }
     .detail { margin-left: 0; }
-    .listtools { margin-top: 28px; }
     .viewer { padding: 12px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
 
     html:not(.keys) > body > .dock { left: auto; top: 0; right: var(--edge); width: var(--rail); display: flex; flex-direction: column;
         padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
-    html:not(.keys) > body > .dock::before { content: none; }
-    html:not(.keys) > body > .dock .tabs { order: -1; flex: 1; min-height: 0; flex-direction: column; margin: 0; padding: 3px 0;
+    body:has(> .dock) #pages, body:has(> .dock.bare) #pages { --dock: -14px; }
+    html:not(.keys) > body > .dock .tabs { order: -1; flex: 0 1 auto; min-height: 0; width: 100%; flex-direction: column; gap: 0; margin: auto 0 0;
         overflow: hidden auto; overscroll-behavior: contain; }
-    .dock .tabs > :first-child { margin-top: auto; }
-    .dock .tab { min-height: 38px; padding: 0 12px; }
-    .dock .tab > span:not(.pip, .count) { overflow: hidden; text-overflow: ellipsis; }
-    .dock .tab .count { margin-left: auto; }
-    .dock .tab.new { justify-content: center; }
-    .dock .tabinput { width: 100%; height: 38px; }
+    html:not(.keys) > body > .dock { justify-content: flex-end; }
+    /* A row each: the name on the left, the figure on the right, under the thumb. */
+    .dock .tab { flex-direction: row-reverse; justify-content: space-between; gap: 8px; width: 100%; height: 44px; font-size: 13px; }
+    .dock .tab > span:not(.top) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .dock .tabinput { width: 100%; height: 44px; }
+    .mark-on { left: 5px; top: 0; width: calc(100% - 10px); height: 44px; }
     /* Add: a wide + under the lists, in the list's colour. Its field opens beside it, over the list it adds to. */
     html:not(.keys) > body > .dock .addbox { flex: none; width: 100%; max-width: none; margin: 8px 0 0; }
-    html:not(.keys) > body > .dock .btn.round { width: 100%; border-radius: 23px; }
+    html:not(.keys) > body > .dock .btn.round { width: 100%; border-radius: var(--r-control); }
     html:not(.keys) > body > .dock .add .input { position: absolute; right: calc(100% + var(--gap)); bottom: 0; height: 46px;
         width: calc(100vw - 2 * var(--edge) - var(--rail) - 2 * var(--gap) - 8px - var(--left));
-        background: var(--menu-solid); box-shadow: 0 10px 30px var(--shadow); opacity: 0; translate: 16px 0; pointer-events: none;
-        transition: opacity 200ms ease-out, translate 240ms cubic-bezier(.2, .8, .2, 1), border-color 200ms ease; }
+        opacity: 0; translate: 16px 0; pointer-events: none;
+        transition: opacity var(--state) ease-out, translate var(--move) var(--arrive), border-color var(--state) ease; }
     html:not(.keys) > body > .dock .add .input:is(:focus, :not(:placeholder-shown)) { opacity: 1; translate: none; pointer-events: auto; }
     html:not(.keys) > body > .dock .suggest { left: auto; right: calc(100% + var(--gap)); bottom: 52px; max-height: calc(100dvh - 90px);
         width: calc(100vw - 2 * var(--edge) - var(--rail) - 2 * var(--gap) - 8px - var(--left)); }

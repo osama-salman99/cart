@@ -41,7 +41,7 @@ public enum ListColour {
             dark.append(".c-").append(c.key()).append(" { --c: ").append(c.colour).append("; --c-ink: ").append(c.ink).append("; }\n");
             light.append("    .c-").append(c.key()).append(" { --c-ink: ").append(c.lightInk).append("; }\n");
         }
-        return "/* Each list has a colour of its own: its tab, its cards' glow and its ticks. */\n"
+        return "/* Each list has a colour of its own: its tab, its headings' dots and its ticks. */\n"
                 + dark + "@media (prefers-color-scheme: light) {\n" + light + "}\n";
     }
 }
