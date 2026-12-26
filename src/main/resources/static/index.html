@@ -394,7 +394,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       t.setAttribute('aria-label', name + (count ? ', ' + count + ' to buy' : ''));
       if (String(tab) === String(id)) { t.setAttribute('aria-current', 'page'); }
       t.addEventListener('click', function () {
-        if (String(tab) === String(id)) { return; }
+        if (String(turn ? turn.to : tab) === String(id)) { return; }
         var order = pages();
         turnTo(id, order.indexOf(String(id)) > order.indexOf(String(tab)) ? 1 : -1);
       });
@@ -1157,6 +1157,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
   function down(e) {
     if (press || drag || swipe || renaming || noting || (e.type === 'mousedown' && e.button !== 0)) { return; }
+    if (barTap && barTap.astray) { return; }   // a tap on the tabs during a switch: no swipe, no carrying
     var target = e.target, p = point(e);
     // A card swiped open closes at the next touch anywhere but its delete button; a touch on
     // that card itself only closes it.
@@ -1276,6 +1277,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   }
 
   function up(e) {
+    // Already acted on: no second click from the browser.
+    if (barTapped) { barTapped = false; if (e && e.cancelable) { e.preventDefault(); } }
     if (pager) { pageEnd(); return; }
     if (press) { clearTimeout(press.timer); press = null; return; }
     if (swipe) { endSwipe(); return; }
@@ -1373,13 +1376,18 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   // the tabs and the version tag stay still. After a swipe the old picture starts where the finger
   // left it. Reduced motion: a fade only.
   var turnRules = null;
+  var turn = null;   // the switch running now: the list it goes to, and its transition
   function turnTo(id, dir) {
     var box = $('pages'), cs = getComputedStyle(box);
     var fromX = cs.transform && cs.transform !== 'none' ? new DOMMatrix(cs.transform).m41 : 0, fromO = +cs.opacity;
     box.getAnimations().forEach(function (a) { a.cancel(); });
     box.style.transform = '';
     box.style.opacity = '';
+    // Another switch still running: that one ends here and now, and this list shows at once with a short fade. A second
+    // transition on top of the first would leave the last tap waiting, or lost.
+    var before = turn, mine = { to: String(id), run: null };
     function show() {
+      if (turn !== mine) { return; }   // a later tap has already moved on
       tab = String(id);
       open = {};
       turning = true;
@@ -1388,16 +1396,54 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       $('pages').scrollTop = 0;
       document.querySelector('#pages .side').scrollTop = 0;
     }
-    if (!document.startViewTransition) { show(); return; }
+    turn = mine;
+    if (before || !document.startViewTransition) {
+      if (before) { before.run.skipTransition(); }
+      show();
+      turn = null;
+      if (before) { box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: STATE, easing: 'ease-out' }); }
+      return;
+    }
     var dx = still.matches ? 0 : 24;
     if (!turnRules) { turnRules = document.head.appendChild(document.createElement('style')); }
     turnRules.textContent =
       '::view-transition-old(tx-page){--fx:' + (still.matches ? 0 : fromX) + 'px;--fo:' + fromO + ';--to:' + (still.matches ? 0 : fromX - dir * dx) + 'px;' +
         'animation:cart-tx-out var(--state) var(--leave) both}' +
       '::view-transition-new(tx-page){--dx:' + (dir * dx) + 'px;animation:cart-tx-in var(--move) var(--arrive) both}';
-    var t = document.startViewTransition(show);
-    t.finished.then(function () { if (turnRules) { turnRules.textContent = ''; } }, function () {});
+    mine.run = document.startViewTransition(show);
+    mine.run.ready.catch(function () {});   // cut short by the next tap
+    var over = function () { if (turn === mine) { turn = null; turnRules.textContent = ''; } };
+    mine.run.finished.then(over, over);
   }
+
+  // A tap on the bar goes to the tab that was under the finger when it came down, found by place. The browser's own click
+  // is not enough: while a switch runs it aims every touch at what lies under the bar (and WebKit sends no click at all), and the
+  // bar is drawn afresh at each switch, so a tab touched just before is gone by the time the finger lifts.
+  var barTap = null, barTapped = false;
+  function tabAt(x, y) {
+    var box = $('tabs').getBoundingClientRect();
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) { return null; }
+    return Array.prototype.filter.call($('tabs').querySelectorAll('.tab'), function (t) {
+      var b = t.getBoundingClientRect();
+      return rail.matches ? y >= b.top && y <= b.bottom : x >= b.left && x <= b.right;
+    })[0] || null;
+  }
+  window.addEventListener('pointerdown', function (e) {
+    barTapped = false;
+    barTap = null;
+    var astray = !(e.target.closest && e.target.closest('#tabs')), t = e.isPrimary && e.button === 0 && tabAt(e.clientX, e.clientY);
+    // Something else lies over the bar there (a menu, a photo), or + List with nothing in its way: the usual click does.
+    if (!t || (astray ? e.target.closest && e.target.closest('.viewer, .toast, .suggest, .addbox') : t.classList.contains('new'))) { return; }
+    barTap = { x: e.clientX, y: e.clientY, list: t.dataset.list, isNew: t.classList.contains('new'), astray: astray };
+  }, true);
+  window.addEventListener('pointercancel', function () { barTap = null; }, true);
+  window.addEventListener('pointerup', function (e) {
+    var at = barTap;
+    barTap = null;
+    if (!at || drag || Math.abs(e.clientX - at.x) > SLOP || Math.abs(e.clientY - at.y) > SLOP) { return; }
+    var t = $('tabs').querySelector(at.list ? '.tab[data-list="' + at.list + '"]' : at.isNew ? '.tab.new' : '.tab:not(.new):not([data-list])');
+    if (t) { barTapped = true; t.click(); }
+  }, true);
 
   document.addEventListener('touchstart', down, { passive: true });
   document.addEventListener('touchmove', move, { passive: false });
