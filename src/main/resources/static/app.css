@@ -344,6 +344,7 @@ body:has(> .dock) #pages {
 }
 body:has(> .dock.bare) #pages { --dock: calc(68px + var(--foot)); }
 .keys body:has(> .dock) #pages { --dock: 66px; }
+.keys body:has(> .dock.naming) #pages { --dock: 78px; }
 .keys:has(#pages :focus) body:has(> .dock) #pages { --dock: -14px; }
 /* With the keyboard open the whole app is fitted into the part of the screen still showing: the
    title and lists at the top of it, the add field on top of the keys, the list scrolling between. */
@@ -357,7 +358,9 @@ body:has(> .dock.bare) #pages { --dock: calc(68px + var(--foot)); }
 /* A list's colour and name aren't what you came for while typing; nor is the add field while editing an item,
    nor the lists under the field: it sits right on the keys, as in Messages. */
 .keys .listtools:not(:focus-within) { display: none; }
-.keys > body > .dock .tabs { display: none; }
+.keys > body > .dock .tabs:not(.naming, .unnaming) { display: none; }
+/* Naming a list there, the bar sits on the keys itself, clear of the screen's round corners. */
+.keys > body > .dock .tabs { border-radius: var(--r-pill); }
 .keys:has(#pages :focus) > body > .dock { display: none; }
 .keys .suggest { max-height: calc(var(--shown-height, 100vh) - 150px); }
 .dock[hidden] { display: none; }
@@ -390,16 +393,16 @@ body > .dock { padding-top: 14px; padding-bottom: var(--foot); }
 /* On All there is nothing to add to: the field fades and sinks a little in place, the list shows further down, and
    the lists themselves never move. Taps on the empty part go through to the page. */
 body > .dock .addbox { transition: opacity var(--state) ease-out, translate var(--move) var(--arrive), visibility 0s; }
-body > .dock.bare .addbox {
+body > .dock:is(.bare, .naming) .addbox {
     opacity: 0;
     translate: 0 10px;
     visibility: hidden;
     transition: opacity var(--state) var(--leave), translate var(--state) var(--leave), visibility 0s var(--state);
 }
-body > .dock.bare { pointer-events: none; }
-body > .dock.bare .tabs { pointer-events: auto; }
+body > .dock:is(.bare, .naming) { pointer-events: none; }
+body > .dock:is(.bare, .naming) .tabs { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
-    body > .dock .addbox, body > .dock.bare .addbox { translate: none; }
+    body > .dock .addbox, body > .dock:is(.bare, .naming) .addbox { translate: none; }
 }
 @media not all and (hover: hover) and (pointer: fine) {
     #pages { padding-bottom: calc(184px + var(--foot)); }
@@ -575,20 +578,30 @@ a { color: var(--gold-ink); }
 }
 .mark-on.held { transition: none; }
 .tab:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -2px; }
-.tabinput {
-    flex: none;
-    width: 150px;
-    height: 46px;
-    font: inherit;
-    font-size: 16px;
-    padding: 4px 16px;
-    border-radius: var(--r-pill);
-    border: 0;
-    background: var(--well);
-    color: var(--text);
-    outline: 2px solid var(--gold-ink);
-    outline-offset: -2px;
-}
+/* + List turns the bar itself into the field: the name fills it, ✓ and ✗ stand at its right end (see startNaming). On a
+   phone it takes the bar's full width; where there is more room, enough for a name. */
+.tabs.naming { width: 100%; height: 58px; }
+.tabs:is(.naming, .unnaming) { overflow: hidden; }
+.tabs.naming > :not(.namebar) { visibility: hidden; }
+.namebar { position: absolute; top: 6px; left: 6px; width: calc(100% - 12px); height: 46px; display: flex; gap: 6px; border-radius: inherit; z-index: 1; }
+.namebar.leaving { pointer-events: none; }
+/* The ring of a field in use, drawn round the whole bar. */
+.namebar::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; border: 2px solid var(--gold-ink); opacity: 0; pointer-events: none; transition: opacity var(--state) ease; }
+.namebar:has(input:focus)::after { opacity: 1; }
+.namebar input { flex: 1; min-width: 0; margin: 0; padding: 0 4px 0 14px; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; outline: none; }
+.namebar input::placeholder { color: var(--soft); opacity: 1; font-weight: 500; }
+.namebar .said { position: absolute; top: 11px; font-size: 16px; font-weight: 600; line-height: 24px; white-space: nowrap; }
+.namebar button { position: relative; flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation; }
+.namebar svg { width: 20px; height: 20px; }
+.namebar button:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -2px; }
+.namebar .no { background: var(--tint); color: var(--text); rotate: 45deg; transition: background var(--state) ease; z-index: 1; }
+/* Nothing to add yet: ✓ waits, small and quiet; the first letter wakes it. */
+.namebar .ok { background: var(--gold); color: #172008; transition: scale var(--move) var(--spring), background var(--state) ease, color var(--state) ease, opacity var(--state) ease; }
+.namebar input:placeholder-shown ~ .ok { background: var(--tint); color: var(--soft); scale: .86; }
+.namebar .no:active { background: var(--tint-press); transition-duration: var(--press); }
+.namebar .ok:active { scale: .9; transition-duration: var(--press); }
+.namebar.busy .ok { opacity: .55; transition-delay: 300ms; }
+@media (min-width: 720px) { .tabs.naming { width: max(var(--was, 0px), 360px); } }
 
 /* With a mouse the add field sits in the top bar (moved there by the page): the lists first, under the name, and the
    add field below them, its suggestions opening downwards, best match again nearest the field. On All it is not there
@@ -1004,7 +1017,11 @@ html { --z: 1; }
     .dock .tab { flex-direction: row-reverse; justify-content: space-between; gap: 8px; width: 100%; height: 44px; font-size: 13px; line-height: 16px; }
     .dock .tab .top { margin-bottom: 0; }
     .dock .tab > span:not(.top) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .dock .tabinput { width: 100%; height: 44px; }
+    /* Naming a list, the bar leaves the rail for a line along the bottom, over the lists it adds to. */
+    html:not(.keys) > body > .dock .tabs.naming { position: absolute; right: 0; bottom: calc(8px + env(safe-area-inset-bottom)); flex-direction: row; height: 58px; border-radius: var(--r-pill);
+        width: calc(100vw - 2 * var(--edge) - var(--gap) - 8px - var(--left)); overflow: hidden; }
+    .tabs.naming > :not(.namebar) { display: none; }
+    .keys > body > .dock .tabs.naming { width: 100%; max-width: none; margin-left: 0; }
     .mark-on { left: 6px; top: 0; width: calc(100% - 12px); height: 44px; }
     /* Add: a wide + under the lists, in the list's colour. Its field opens beside it, over the list it adds to. */
     html:not(.keys) > body > .dock .addbox { flex: none; width: 100%; max-width: none; margin: 8px 0 0; }

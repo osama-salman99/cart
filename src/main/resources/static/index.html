@@ -146,10 +146,10 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   var open = {};
   var renaming = null;
   var noting = null;
-  var addingList = false;
+  var naming = null;         // the new list being named in the lists' bar (see startNaming)
   var renamingList = null;   // the list whose name is being written, at the foot of its page
   // A name the server refused ("There is already a list called Gifts."), kept so the field stays open
-  // with what was typed until it saves or is given up: 'new' for + List, 'item:<id>', 'list:<id>'.
+  // with what was typed until it saves or is given up: 'item:<id>', 'list:<id>'.
   var drafts = {};
   // Ticks sent but not yet answered: id -> { at: the checkedAt shown, n: which tap }. A reply to an
   // earlier change must not undo a tick the server hasn't heard about yet.
@@ -380,8 +380,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function renderTabs() {
     var box = $('tabs');
     var keep = box.scrollLeft, keepTop = box.scrollTop;
-    // Everything but the highlight is drawn afresh; that one stays, so it slides to the open tab.
-    Array.prototype.slice.call(box.children).forEach(function (x) { if (x !== mark) { x.remove(); } });
+    // Everything but the highlight is drawn afresh; that one stays, so it slides to the open tab. So does a name being typed.
+    Array.prototype.slice.call(box.children).forEach(function (x) { if (x !== mark && !x.classList.contains('namebar')) { x.remove(); } });
     function make(id, name, colour, count) {
       var t = el('button', 'tab' + (String(tab) === String(id) ? ' on' : '') + (colour ? ' c-' + colour : ''));
       t.type = 'button';
@@ -403,64 +403,218 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     }
     make('all', 'All', null, toBuy().length);
     lists.forEach(function (l) { make(l.id, l.name, l.colour, toBuy(l.id).length); });
-    if (addingList) {
-      var input = el('input', 'tabinput');
-      input.maxLength = 60;
-      input.placeholder = 'New list…';
-      input.enterKeyHint = 'done';
-      input.setAttribute('aria-label', 'Name of the new list');
-      if (drafts['new']) { input.value = drafts['new']; }
-      var done = false;
-      function finish(save) {
-        if (done) { return; }
-        done = true;
-        addingList = false;
-        var name = input.value.trim();
-        delete drafts['new'];
-        if (save && name) {
-          send('POST', '/api/categories', { name: name }).then(function (ok) {
-            if (!ok) {
-              // Refused: the field stays, with the name, so it can be changed and sent again.
-              done = false;
-              addingList = true;
-              drafts['new'] = input.value;
-              return;
-            }
-            var made = lists.filter(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })[0];
-            if (made) { turnTo(made.id, 1); }
-          });
-        } else { render(); }
-      }
-      input.addEventListener('keydown', function (e) {
-        if (e.isComposing) { return; }
-        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-        if (e.key === 'Escape') { finish(false); }
-      });
-      input.addEventListener('blur', function () { finish(true); });
-      box.appendChild(input);
-      setTimeout(function () { input.focus(); input.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }, 0);
-    } else {
-      var plus = el('button', 'tab new');
-      plus.type = 'button';
-      var sign = el('span', 'top');
-      sign.innerHTML = PLUS;
-      plus.appendChild(sign);
-      plus.appendChild(el('span', null, 'List'));
-      plus.setAttribute('aria-label', 'New list');
-      plus.title = 'Start a new list';
-      plus.addEventListener('click', function () { addingList = true; renderTabs(); });
-      box.appendChild(plus);
-    }
+    var plus = el('button', 'tab new');
+    plus.type = 'button';
+    var sign = el('span', 'top');
+    sign.innerHTML = PLUS;
+    plus.appendChild(sign);
+    plus.appendChild(el('span', null, 'List'));
+    plus.setAttribute('aria-label', 'New list');
+    plus.title = 'Start a new list';
+    plus.addEventListener('click', startNaming);
+    box.appendChild(plus);
     box.scrollLeft = keep;
     box.scrollTop = keepTop;
     placeMark();
+    if (naming) {
+      // The list just named is the one shown now: the bar goes back to the lists, with the new one in its place.
+      if (naming.made === String(tab)) { endNaming(naming.made); }
+      return;
+    }
     var on = box.querySelector('.tab.on');
-    if (on && !addingList) {
+    if (on) {
       var r = on.getBoundingClientRect(), b = box.getBoundingClientRect();
       var off = rail.matches ? r.top < b.top || r.bottom > b.bottom : r.left < b.left || r.right > b.right;
       if (off && rail.matches) { on.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       else if (off) { on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
     }
+  }
+
+  function dockLook() {
+    var l = current();
+    $('dock').className = 'dock' + (l ? ' c-' + l.colour : ' bare') + (naming ? ' naming' : '');
+  }
+
+  // ── Naming a new list ──
+  // + List turns the bar itself into the field, with ✓ and ✗ at its right end. Everything moves as things do: the + rolls
+  // to the end and comes to rest as the ✗, the ✓ buds off it, and the lists are pushed aside. Saved, the ✓ shrinks to the
+  // new list's dot and the name drops under it; refused, the bar shakes its head; given up, it all rolls back.
+  // A spring let go from rest: the lower the damping, the more it swings past before it settles.
+  function spring(damping) {
+    if (!window.CSS || !CSS.supports('transition-timing-function', 'linear(0, 1)')) { return 'cubic-bezier(.2, .8, .2, 1)'; }
+    var w = 6 / damping, wd = w * Math.sqrt(1 - damping * damping), at = [];
+    for (var k = 0; k <= 60; k++) {
+      var t = k / 60;
+      at.push(k === 60 ? 1 : +(1 - Math.exp(-6 * t) * (Math.cos(wd * t) + 6 / wd * Math.sin(wd * t))).toFixed(4));
+    }
+    return 'linear(' + at.join(',') + ')';
+  }
+  var GLIDE = spring(0.78), SWING = spring(0.55), ROLL = 560, ASIDE = 32;
+
+  function play(e, frames, ms, easing, delay, stay) {
+    return e.animate(frames, { duration: ms, easing: easing, delay: delay || 0, fill: stay ? 'both' : 'backwards' });
+  }
+
+  // The lists step aside, those nearest the + first, or come back, the furthest first.
+  function asideLists(out, but) {
+    var tabs = Array.prototype.filter.call($('tabs').querySelectorAll('.tab:not(.new)'), function (t) { return t !== but; });
+    tabs.forEach(function (t, i) {
+      var there = { opacity: 0, translate: still.matches ? '0 0' : -ASIDE + 'px 0', visibility: 'visible' }, here = { opacity: 1, translate: '0 0', visibility: 'visible' };
+      if (out) { play(t, [here, there], 150, 'cubic-bezier(.3, 0, .6, 1)', Math.min(5, tabs.length - 1 - i) * 12); }
+      else { play(t, [there, here], 460, still.matches ? 'ease-out' : GLIDE, 40 + Math.min(5, i) * 22); }
+    });
+    if (mark && out) { play(mark, [{ opacity: 1, visibility: 'visible' }, { opacity: 0, visibility: 'visible' }], 160, 'ease-out'); }
+    if (mark && !out) { play(mark, but && !still.matches ? [{ opacity: 0, scale: '.4' }, { opacity: 1, scale: '1' }] : [{ opacity: 0 }, { opacity: 1 }], 460, GLIDE, but ? 160 : 80); }
+  }
+
+  // How far the + travels to become the ✗, and how many quarter turns a wheel of that size makes on the way.
+  function rollOf(form, no, plus) {
+    var box = $('tabs'), top = plus.querySelector('.top');
+    var x = plus.offsetLeft + top.offsetLeft + top.offsetWidth / 2 - (form.offsetLeft + no.offsetLeft + no.offsetWidth / 2);
+    var y = plus.offsetTop + top.offsetTop + top.offsetHeight / 2 - (form.offsetTop + no.offsetTop + no.offsetHeight / 2);
+    return { at: x + 'px ' + y + 'px', turn: -90 * Math.min(2, Math.round(Math.abs(x) / 36)) + 'deg' };
+  }
+
+  function startNaming() {
+    if (naming) { naming.input.focus({ preventScroll: true }); return; }
+    var box = $('tabs'), old = box.querySelector('.namebar');
+    if (old) { old.remove(); }
+    var form = el('div', 'namebar'), input = el('input'), me = { form: form, input: input };
+    form.setAttribute('role', 'group');
+    form.setAttribute('aria-label', 'New list');
+    input.maxLength = 60;
+    input.placeholder = 'New list…';
+    input.enterKeyHint = 'done';
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Name of the new list');
+    me.ok = button('ok', '', 'Add the list', function () { finish(true); });
+    me.ok.innerHTML = CHECK;
+    me.no = button('no', '', 'Cancel', function () { finish(false); });
+    me.no.innerHTML = PLUS;
+    [input, me.ok, me.no].forEach(function (x) { form.appendChild(x); });
+
+    function finish(save) {
+      if (naming !== me || me.made) { return; }
+      var name = input.value.trim();
+      if (!save) { if (me.refused) { problem(null); } endNaming(); return; }
+      if (!name) { input.focus({ preventScroll: true }); return; }
+      if (me.busy) { return; }
+      me.busy = true;
+      form.classList.add('busy');
+      send('POST', '/api/categories', { name: name }).then(function (ok) {
+        me.busy = false;
+        form.classList.remove('busy');
+        if (naming !== me) { return; }
+        if (!ok) {
+          // Refused: the name stays in the field, so it can be changed and sent again.
+          me.refused = true;
+          if (!still.matches) { box.animate({ translate: ['0', '-8px', '7px', '-5px', '3px', '-1px', '0'] }, { duration: 420, easing: 'ease-out' }); }
+          return;
+        }
+        var made = lists.filter(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })[0];
+        if (!made) { endNaming(); return; }
+        me.made = String(made.id);
+        turnTo(made.id, 1);
+      });
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.isComposing) { return; }
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { finish(false); }
+    });
+    // Left with nothing typed: back to the lists. A name half typed waits for ✓ or ✗.
+    input.addEventListener('blur', function () {
+      setTimeout(function () {
+        if (naming === me && !input.value.trim() && !form.contains(document.activeElement)) { finish(false); }
+      }, 0);
+    });
+    // Pressing ✓ or ✗ leaves the cursor in the field, so the keyboard doesn't drop and come back.
+    form.addEventListener('mousedown', function (e) { if (e.target !== input) { e.preventDefault(); } });
+
+    var was = { w: box.offsetWidth, h: box.offsetHeight }, plus = box.querySelector('.tab.new');
+    naming = me;
+    form.style.left = box.scrollLeft + 6 + 'px';
+    box.style.setProperty('--was', was.w + 'px');
+    box.classList.remove('unnaming');
+    box.classList.add('naming');
+    box.appendChild(form);
+    dockLook();
+    input.focus({ preventScroll: true });   // inside the tap, so a phone opens its keyboard
+
+    if (still.matches || rail.matches) { play(form, [{ opacity: 0 }, { opacity: 1 }], STATE, 'ease-out'); if (!rail.matches) { asideLists(true); } return; }
+    var now = box.offsetWidth, roll = rollOf(form, me.no, plus);
+    form.style.width = form.offsetWidth + 'px';
+    setTimeout(function () { form.style.width = ''; }, ROLL);
+    if (now !== was.w) { play(box, [{ width: was.w + 'px' }, { width: now + 'px' }], ROLL, GLIDE); }
+    asideLists(true);
+    play(me.no, [{ translate: roll.at }, { translate: '0 0' }], ROLL, GLIDE);
+    play(me.no, [{ rotate: roll.turn, scale: '.7' }, { rotate: '45deg', scale: '1' }], ROLL + 140, SWING);
+    play(me.no, [{ backgroundColor: 'transparent' }, {}], STATE, 'ease-out', 60);
+    play(me.ok, [{ translate: '52px 0', scale: '.2', opacity: 0 }, { opacity: 1, offset: 0.2 }, {}], ROLL + 60, SWING, 120);
+    play(input, [{ opacity: 0, translate: '28px 0' }, {}], 420, GLIDE, 150);
+  }
+
+  // Back to the lists. made: the list just added, which the ✓ and the name settle into.
+  function endNaming(made) {
+    var me = naming, box = $('tabs'), form = me.form;
+    naming = null;
+    var wasW = box.offsetWidth, formW = form.offsetWidth, text = me.input.value.trim();
+    form.classList.add('leaving');
+    if (document.activeElement === me.input) { me.input.blur(); }
+    form.style.display = 'none';
+    box.classList.remove('naming');
+    box.classList.add('unnaming');
+    if (made) { box.scrollLeft = box.scrollWidth; box.scrollTop = box.scrollHeight; }   // a new list is the last one
+    dockLook();
+    var plus = box.querySelector('.tab.new'), tabNew = made && box.querySelector('.tab[data-list="' + made + '"]');
+    if (tabNew && mark) { mark.style.transition = 'none'; placeMark(); void mark.offsetWidth; mark.style.transition = ''; }
+    var nowW = box.offsetWidth, over = still.matches || rail.matches ? STATE : ROLL;
+    form.style.left = box.scrollLeft + 6 + 'px';
+    form.style.width = formW + 'px';
+    form.style.display = '';
+    setTimeout(function () {
+      form.remove();
+      if (!naming) { box.classList.remove('unnaming'); }
+    }, over);
+    if (still.matches || rail.matches) {
+      play(form, [{ opacity: 1 }, { opacity: 0 }], STATE, 'ease-out', 0, true);
+      if (!rail.matches) { asideLists(false); }
+      return;
+    }
+    var roll = rollOf(form, me.no, plus);
+    if (nowW !== wasW) { play(box, [{ width: wasW + 'px' }, { width: nowW + 'px' }], ROLL, GLIDE); }
+    asideLists(false, tabNew);
+    // The ✗ rolls back and is the + again; the real one takes over once it lies still.
+    var held = [{ opacity: 0 }, { opacity: 0 }], late = { duration: ROLL };
+    plus.querySelector('.top').animate(held, late);
+    play(plus.lastChild, [{ opacity: 0 }, { opacity: 1 }], 260, 'ease-out', 160);
+    play(me.no, [{ translate: '0 0' }, { translate: roll.at }], ROLL, GLIDE, 0, true);
+    play(me.no, [{ rotate: '45deg', scale: '1' }, { rotate: roll.turn, scale: '.7' }], ROLL, GLIDE, 0, true);
+    play(me.no, [{}, { backgroundColor: 'transparent', color: getComputedStyle(plus).color }], STATE, 'ease-out', 0, true);
+    if (!tabNew) {
+      play(me.ok, [{}, { translate: '52px 0', scale: '.2', opacity: 0 }], 200, 'cubic-bezier(.4, 0, .8, .6)', 0, true);
+      play(me.input, [{}, { opacity: 0, translate: '28px 0' }], 180, 'cubic-bezier(.4, 0, .8, .6)', 0, true);
+      return;
+    }
+    // The ✓ shrinks to the new list's dot, taking its colour on the way, and the name to the words under it.
+    var pip = tabNew.querySelector('.top'), name = tabNew.lastChild, ok = me.ok, left = form.offsetLeft, top = form.offsetTop;
+    var said = el('span', 'said', text), pad = parseFloat(getComputedStyle(me.input).paddingLeft);
+    form.appendChild(said);
+    said.style.left = pad + 'px';
+    me.input.style.visibility = 'hidden';
+    pip.animate(held, late);
+    name.animate(held, late);
+    play(ok.firstChild, [{}, { opacity: 0 }], 140, 'ease-out', 0, true);
+    play(ok, [{}, {
+      translate: (tabNew.offsetLeft + pip.offsetLeft + pip.offsetWidth / 2 - left - ok.offsetLeft - ok.offsetWidth / 2) + 'px ' +
+        (tabNew.offsetTop + pip.offsetTop + pip.offsetHeight / 2 - top - ok.offsetTop - ok.offsetHeight / 2) + 'px',
+      scale: String(10 / ok.offsetWidth), backgroundColor: getComputedStyle(pip.firstChild).backgroundColor
+    }], ROLL, GLIDE, 0, true);
+    play(said, [{ translate: '0 0', scale: '1' }, {
+      translate: (tabNew.offsetLeft + name.offsetLeft + name.offsetWidth / 2 - left - pad - said.offsetWidth / 2) + 'px ' +
+        (tabNew.offsetTop + name.offsetTop + name.offsetHeight / 2 - top - said.offsetTop - said.offsetHeight / 2) + 'px',
+      scale: String(12 / 16)
+    }], ROLL, GLIDE, 0, true);
   }
 
   // The highlight behind the open tab. towards and share: a page being swiped takes it that far to the next tab.
@@ -887,7 +1041,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var l = current();
     $('add-title').placeholder = target() ? 'Add to ' + target().name + '…' : 'Add something…';
     // On All the add field hides and only the lists stay; Add takes the colour of the list it adds to.
-    $('dock').className = 'dock' + (l ? ' c-' + l.colour : ' bare');
+    dockLook();
     if (!l && document.activeElement === $('add-title')) { $('add-title').blur(); }
 
     // Still to buy: one list, or in "All" every list under its own name.
@@ -979,6 +1133,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   // Buy again: the things this list is bought most (twice or more), most often first, as buttons above Bought.
   // One tap puts one back on the list, without opening the keyboard or looking for it among everything bought.
   var PLUS = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var CHECK = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.6 8.4l3 3 5.8-6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function usual(listId) {
     return boughtIn(listId).filter(function (i) { return i.timesBought >= 2; })
       .sort(function (a, b) { return b.timesBought - a.timesBought || Date.parse(b.checkedAt) - Date.parse(a.checkedAt); })
@@ -1450,6 +1605,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   window.addEventListener('pointerdown', function (e) {
     barTapped = false;
     barTap = null;
+    if (naming) { return; }   // the lists are not there to be tapped
     var astray = !(e.target.closest && e.target.closest('#tabs')), t = e.isPrimary && e.button === 0 && tabAt(e.clientX, e.clientY);
     // Something else lies over the bar there (a menu, a photo), or + List with nothing in its way: the usual click does.
     if (!t || (astray ? e.target.closest && e.target.closest('.viewer, .toast, .suggest, .addbox') : t.classList.contains('new'))) { return; }
@@ -1771,7 +1927,11 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       var keys = !desk.matches && typing && tallest - v.height > 120, was = root.classList.contains('keys');
       root.style.setProperty('--shown-top', v.pageTop + 'px');
       root.style.setProperty('--shown-height', v.height + 'px');
+      // The bar with the name in it rides up on the keys and drops back with them, rather than turning up there.
+      var bar = $('tabs'), rides = keys !== was && !rail.matches && !still.matches && bar.matches('body > .dock .naming, body > .dock .unnaming');
+      var stood = rides && bar.getBoundingClientRect().top;
       root.classList.toggle('keys', keys);
+      if (rides) { play($('dock'), [{ translate: '0 ' + (stood - bar.getBoundingClientRect().top) + 'px' }, { translate: '0 0' }], 420, GLIDE); }
       // A field being edited in the list has to stay in sight in the shorter space.
       if (keys && !was && field.closest('#pages')) { field.scrollIntoView({ block: 'center' }); }
     };
