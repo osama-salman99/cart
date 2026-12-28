@@ -535,7 +535,7 @@ a { color: var(--gold-ink); }
     font: inherit;
     font-size: 12px;
     font-weight: 600;
-    line-height: 16px;
+    line-height: 14px;
     padding: 0 10px;
     border-radius: var(--r-pill);
     border: 0;
@@ -546,8 +546,11 @@ a { color: var(--gold-ink); }
     touch-action: manipulation;
     transition: color var(--state) ease;
 }
-.tab .top { display: grid; place-items: center; height: 20px; min-width: 14px; font-size: 16px; line-height: 20px; color: color-mix(in srgb, var(--c-ink, var(--text)) var(--ink-keep), var(--ink-pull)); font-variant-numeric: tabular-nums; }
-.tab .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--gold)); opacity: .7; }
+/* The number, or the dot of a list with nothing left, stands close over the name, and the pair sits in the middle of the
+   pill. The row is as tall as the figures themselves and the dot nearly fills it: a small dot left the name looking as if
+   it sank to the pill's edge. */
+.tab .top { display: flex; align-items: center; justify-content: center; height: 12px; margin-bottom: 3px; min-width: 14px; font-size: 16px; line-height: 12px; color: color-mix(in srgb, var(--c-ink, var(--text)) var(--ink-keep), var(--ink-pull)); font-variant-numeric: tabular-nums; }
+.tab .pip { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--gold)); opacity: .7; }
 .tab.on { color: var(--text); }
 .tab.on .pip { opacity: 1; }
 .tab.on .top { color: color-mix(in srgb, var(--c-ink, var(--text)) var(--ink-keep-on), var(--ink-pull)); }
@@ -994,7 +997,8 @@ html { --z: 1; }
         overflow: hidden auto; overscroll-behavior: contain; }
     html:not(.keys) > body > .dock { justify-content: flex-end; }
     /* A row each: the name on the left, the figure on the right, under the thumb. */
-    .dock .tab { flex-direction: row-reverse; justify-content: space-between; gap: 8px; width: 100%; height: 44px; font-size: 13px; }
+    .dock .tab { flex-direction: row-reverse; justify-content: space-between; gap: 8px; width: 100%; height: 44px; font-size: 13px; line-height: 16px; }
+    .dock .tab .top { margin-bottom: 0; }
     .dock .tab > span:not(.top) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .dock .tabinput { width: 100%; height: 44px; }
     .mark-on { left: 6px; top: 0; width: calc(100% - 12px); height: 44px; }
