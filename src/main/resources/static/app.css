@@ -363,15 +363,18 @@ body:has(> .dock.bare) #pages { --dock: calc(68px + var(--foot)); }
 .dock[hidden] { display: none; }
 /* On a phone the lists stand in a raised bar near the bottom edge, like an iPhone tab bar, with the add field just above
    it (where iOS puts a bar's accessory), both under the thumb. It floats beside the version tag, on the tag's level:
-   --foot is the gap left under it (21px on an iPhone, as iOS leaves under its own floating bars, so the home bar still
-   fits below), --tag how far in from the left it starts. In a browser and on a tablet that is just past the tag. On an
-   iPhone's home screen the tag is a band along the screen's rounded corner, and the bar's round end sits inside that
-   curve, about 10px from it. The corner's whole square takes the tag's taps, so there the tag goes under the bar: a tap
-   on the bar is the bar's, the rest of the corner stays the tag's. */
+   --foot is the gap left under it, --tag how far in from the left it starts. In a browser and on a tablet that is just
+   past the tag. On an iPhone's home screen the tag is a band along the screen's rounded corner: a circle around a point
+   62px in from both edges, 46.5px to its inner side. The bar's lower corners turn around that same point (26px in, 36px
+   round), so the gap to the band is 10.5px all along the curve, and the right end mirrors the left. The corner's whole
+   square takes the tag's taps, so there the tag goes under the bar: a tap on the bar is the bar's, the rest of the corner
+   stays the tag's. */
 html { --foot: max(12px, calc(env(safe-area-inset-bottom) - 13px)); --tag: 48px; }
+body > .dock .tabs { margin: 10px 0 0 calc(var(--tag) - 16px); max-width: calc(100% - var(--tag) + 16px); }
 @media (max-width: 719px) { html { --tag: 40px; } }
 @media (display-mode: standalone) and (max-width: 719px) {
-    html { --tag: 34px; }
+    html { --tag: 26px; --foot: 26px; }
+    body > .dock .tabs { max-width: calc(100% - 2 * (var(--tag) - 16px)); border-radius: 22px 22px 36px 36px; }
     html #osmosis-ver { z-index: 24; }
     /* The empty corner beside and under the bar lets taps through to the tag; the gap between the field and the bar still
        stops them, or they would tick the faded row behind it. */
@@ -380,7 +383,6 @@ html { --foot: max(12px, calc(env(safe-area-inset-bottom) - 13px)); --tag: 48px;
     html:not(.keys) > body > .dock:not(.bare)::before { content: ''; position: absolute; z-index: -1; inset: 0 0 calc(var(--foot) + 29px) var(--tag); pointer-events: auto; }
 }
 body > .dock { padding-top: 14px; padding-bottom: var(--foot); }
-body > .dock .tabs { margin: 10px 0 0 calc(var(--tag) - 16px); max-width: calc(100% - var(--tag) + 16px); }
 /* On All there is nothing to add to: the field fades and sinks a little in place, the list shows further down, and
    the lists themselves never move. Taps on the empty part go through to the page. */
 body > .dock .addbox { transition: opacity var(--state) ease-out, translate var(--move) var(--arrive), visibility 0s; }
