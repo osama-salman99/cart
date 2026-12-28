@@ -369,9 +369,9 @@ body:has(> .dock.bare) #pages { --dock: calc(68px + var(--foot)); }
    --foot is the gap left under it, --tag how far in from the left it starts. In a browser and on a tablet that is just
    past the tag. On an iPhone's home screen the tag is a band along the screen's rounded corner: a circle around a point
    62px in from both edges, 46.5px to its inner side. The bar's lower corners turn around that same point (26px in, 36px
-   round), so the gap to the band is 10.5px all along the curve, and the right end mirrors the left. The corner's whole
-   square takes the tag's taps, so there the tag goes under the bar: a tap on the bar is the bar's, the rest of the corner
-   stays the tag's. */
+   round), so the gap to the band is 10.5px all along the curve, and the right end mirrors the left. The tag's
+   taps reach up to the bar and, within 30px of its text, onto the empty corner of the first tab (--tag-ring, from the
+   shared script): under the bar the tag was too thin for a thumb. */
 html { --foot: max(12px, calc(env(safe-area-inset-bottom) - 13px)); --tag: 48px; }
 body > .dock .tabs { margin: 10px 0 0 calc(var(--tag) - 16px); max-width: calc(100% - var(--tag) + 16px); }
 @media (max-width: 719px) { html { --tag: 40px; } }
@@ -382,7 +382,7 @@ body > .dock .tabs { margin: 10px 0 0 calc(var(--tag) - 16px); max-width: calc(1
     .tabs .mark-on { border-radius: var(--tl, 23px) var(--tr, 23px) var(--br, 23px) var(--bl, 23px) / var(--tl, 23px) var(--tr, 23px) var(--brv, 23px) var(--blv, 23px); }
     /* "All" is barely wider than those corners: 4px more, taken from the next tab's side, keeps its highlight round. */
     .tabs .mark-on + .tab { min-width: 50px; margin-right: -4px; }
-    html #osmosis-ver { z-index: 24; }
+    #osmosis-ver { --tag-area: var(--tag-ring); }
     /* The empty corner beside and under the bar lets taps through to the tag; the gap between the field and the bar still
        stops them, or they would tick the faded row behind it. */
     html:not(.keys) > body > .dock { pointer-events: none; }
