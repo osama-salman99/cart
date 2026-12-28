@@ -257,7 +257,7 @@ h2 .n { font-weight: 500; font-variant-numeric: tabular-nums; }
 }
 .toast[hidden] { display: none; }
 /* On a phone the dock keeps one height (the add field only fades on All), so the strip sits just above it. */
-body > .dock ~ .toast { bottom: calc(166px + env(safe-area-inset-bottom)); }
+body > .dock ~ .toast { bottom: calc(138px + var(--foot)); }
 .toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .toast .undo { flex: none; min-height: 44px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
@@ -338,11 +338,11 @@ body > .dock ~ .toast { bottom: calc(166px + env(safe-area-inset-bottom)); }
    page's foot they take. (A pane of glass stood here before; the iPhone drew no blur on it and the rows read through.) */
 #pages { --dock: 0px; }
 body:has(> .dock) #pages {
-    --dock: calc(152px + env(safe-area-inset-bottom));
+    --dock: calc(124px + var(--foot));
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - var(--dock) - 14px), transparent calc(100% - var(--dock) + 14px));
     mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - var(--dock) - 14px), transparent calc(100% - var(--dock) + 14px));
 }
-body:has(> .dock.bare) #pages { --dock: calc(96px + env(safe-area-inset-bottom)); }
+body:has(> .dock.bare) #pages { --dock: calc(68px + var(--foot)); }
 .keys body:has(> .dock) #pages { --dock: 66px; }
 .keys:has(#pages :focus) body:has(> .dock) #pages { --dock: -14px; }
 /* With the keyboard open the whole app is fitted into the part of the screen still showing: the
@@ -362,10 +362,14 @@ body:has(> .dock.bare) #pages { --dock: calc(96px + env(safe-area-inset-bottom))
 .keys .suggest { max-height: calc(var(--shown-height, 100vh) - 150px); }
 .dock[hidden] { display: none; }
 /* On a phone the lists stand in a raised bar near the bottom edge, like an iPhone tab bar, with the add field just above
-   it (where iOS puts a bar's accessory), both under the thumb. It ends 28px above the home bar: clear of the screen's
-   rounded corner and of the version tag's tap circle in the corner below it. */
-body > .dock { padding-top: 14px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
-body > .dock .tabs { margin-top: 10px; }
+   it (where iOS puts a bar's accessory), both under the thumb. It floats beside the version tag, on the tag's level:
+   --foot is the gap left under it (21px on an iPhone, as iOS leaves under its own floating bars, so the home bar still
+   fits below), --tag how far in from the left it starts, past the corner that takes the tag's taps: 62px on an iPhone's
+   home screen, about 40px in a browser or on a tablet. */
+html { --foot: max(12px, calc(env(safe-area-inset-bottom) - 13px)); --tag: 48px; }
+@media (display-mode: standalone) and (max-width: 719px) { html { --tag: 70px; } }
+body > .dock { padding-top: 14px; padding-bottom: var(--foot); }
+body > .dock .tabs { margin: 10px 0 0 calc(var(--tag) - 16px); max-width: calc(100% - var(--tag) + 16px); }
 /* On All there is nothing to add to: the field fades and sinks a little in place, the list shows further down, and
    the lists themselves never move. Taps on the empty part go through to the page. */
 body > .dock .addbox { transition: opacity var(--state) ease-out, translate var(--move) var(--arrive), visibility 0s; }
@@ -381,7 +385,7 @@ body > .dock.bare .tabs { pointer-events: auto; }
     body > .dock .addbox, body > .dock.bare .addbox { translate: none; }
 }
 @media not all and (hover: hover) and (pointer: fine) {
-    #pages { padding-bottom: calc(212px + env(safe-area-inset-bottom)); }
+    #pages { padding-bottom: calc(184px + var(--foot)); }
 }
 .dock .addbox { max-width: 728px; margin: 0 auto; }
 /* Add is a round button with a plus, as tall as the field beside it. */
@@ -895,7 +899,7 @@ i.g::after { content: ""; position: absolute; top: 0; bottom: 0; left: -200%; wi
     /* The columns' first headings stand on one line. */
     #bought > .head:first-child, #bought:empty + .listtools > .head:first-child, .opencol > .head:first-child { margin-top: 20px; }
     /* The add field and the lists stay over the page's column, not across the whole window: the add field above what it
-       adds to, the lists starting at the column's left edge. */
+       adds to, the lists beside the version tag. */
     .dock .addbox { margin: 0; max-width: calc((100% - 24px) / 2); }
     body > .dock {
         padding-left: max(calc(16px + env(safe-area-inset-left)), calc((100% - 1100px) / 2 + 16px));
@@ -973,7 +977,7 @@ html { --z: 1; }
     html:not(.keys) > body > .dock { left: auto; top: 0; right: var(--edge); width: var(--rail); display: flex; flex-direction: column;
         padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
     body:has(> .dock) #pages, body:has(> .dock.bare) #pages { --dock: -14px; }
-    html:not(.keys) > body > .dock .tabs { order: -1; flex: 0 1 auto; min-height: 0; width: 100%; flex-direction: column; gap: 0; margin: auto 0 0; border-radius: 28px;
+    html:not(.keys) > body > .dock .tabs { order: -1; flex: 0 1 auto; min-height: 0; width: 100%; max-width: none; flex-direction: column; gap: 0; margin: auto 0 0; border-radius: 28px;
         overflow: hidden auto; overscroll-behavior: contain; }
     html:not(.keys) > body > .dock { justify-content: flex-end; }
     /* A row each: the name on the left, the figure on the right, under the thumb. */
