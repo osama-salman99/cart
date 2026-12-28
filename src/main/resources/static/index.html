@@ -574,7 +574,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     form.style.display = '';
     setTimeout(function () {
       form.remove();
-      if (!naming) { box.classList.remove('unnaming'); }
+      // While the keyboard is still on its way down the bar stays in sight; fitAboveKeys lets go of it then.
+      if (!naming && !document.documentElement.classList.contains('keys')) { box.classList.remove('unnaming'); }
     }, over);
     if (still.matches || rail.matches) {
       play(form, [{ opacity: 1 }, { opacity: 0 }], STATE, 'ease-out', 0, true);
@@ -1932,6 +1933,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       var stood = rides && bar.getBoundingClientRect().top;
       root.classList.toggle('keys', keys);
       if (rides) { play($('dock'), [{ translate: '0 ' + (stood - bar.getBoundingClientRect().top) + 'px' }, { translate: '0 0' }], 420, GLIDE); }
+      if (was && !keys && !bar.querySelector('.namebar')) { bar.classList.remove('unnaming'); }
       // A field being edited in the list has to stay in sight in the shorter space.
       if (keys && !was && field.closest('#pages')) { field.scrollIntoView({ block: 'center' }); }
     };
