@@ -481,8 +481,27 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     mark.className = 'mark-on' + (l ? ' c-' + l.colour : '') + (towards || fresh ? ' held' : '');
     mark.style.translate = rail.matches ? '0 ' + y + 'px' : x + 'px 0';
     mark.style.width = rail.matches ? '' : w + 'px';
+    markAt = { x: x, w: w };
+    fitMark();
     if (fresh) { void mark.offsetWidth; mark.classList.remove('held'); }
   }
+
+  // At either end of the bar the highlight takes the bar's own corners, the more the closer it is; what counts is the
+  // end in sight, so scrolling the bar changes it too. Only the phone's home-screen app uses them: its bar is rounder below.
+  var markAt = null;
+  function fitMark() {
+    if (!mark || !markAt) { return; }
+    var box = $('tabs'), left = markAt.x - box.scrollLeft - 6, right = box.clientWidth - 12 - left - markAt.w;
+    function near(gap) { return Math.max(0, Math.min(1, 1 - gap / 16)); }
+    var l = near(left), r = near(right), bl = 23 + 7 * l, br = 23 + 7 * r;
+    // A name too short for both lower corners ("All"): the one away from the bar's end gives way.
+    if (bl + br > markAt.w) {
+      if (l >= r) { br = Math.max(16, markAt.w - bl); } else { bl = Math.max(16, markAt.w - br); }
+    }
+    var corners = { '--tl': 23 - 7 * l, '--tr': 23 - 7 * r, '--br': br, '--bl': bl, '--brv': 23 + 7 * r, '--blv': 23 + 7 * l };
+    Object.keys(corners).forEach(function (k) { mark.style.setProperty(k, corners[k].toFixed(1) + 'px'); });
+  }
+  $('tabs').addEventListener('scroll', fitMark, { passive: true });
 
   // ── Items ──
   // inList: the list it is drawn under (it takes that list's colour); none for Bought.

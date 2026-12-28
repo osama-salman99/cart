@@ -375,6 +375,10 @@ body > .dock .tabs { margin: 10px 0 0 calc(var(--tag) - 16px); max-width: calc(1
 @media (display-mode: standalone) and (max-width: 719px) {
     html { --tag: 26px; --foot: 26px; }
     body > .dock .tabs { max-width: calc(100% - 2 * (var(--tag) - 16px)); border-radius: 22px 22px 36px 36px; }
+    /* At an end of the bar the highlight takes the bar's corners less its 6px edge: 16 above, 30 below (see fitMark). */
+    .tabs .mark-on { border-radius: var(--tl, 23px) var(--tr, 23px) var(--br, 23px) var(--bl, 23px) / var(--tl, 23px) var(--tr, 23px) var(--brv, 23px) var(--blv, 23px); }
+    /* "All" is barely wider than those corners: 4px more, taken from the next tab's side, keeps its highlight round. */
+    .tabs .mark-on + .tab { min-width: 50px; margin-right: -4px; }
     html #osmosis-ver { z-index: 24; }
     /* The empty corner beside and under the bar lets taps through to the tag; the gap between the field and the bar still
        stops them, or they would tick the faded row behind it. */
@@ -567,7 +571,7 @@ a { color: var(--gold-ink); }
     border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--c-ink, var(--gold-ink)) 22%, transparent);
     pointer-events: none;
-    transition: translate var(--move) var(--spring), width var(--move) var(--spring), background var(--state) ease;
+    transition: translate var(--move) var(--spring), width var(--move) var(--spring), border-radius var(--state) ease, background var(--state) ease;
 }
 .mark-on.held { transition: none; }
 .tab:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -2px; }
