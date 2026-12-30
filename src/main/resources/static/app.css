@@ -6,6 +6,26 @@
    field, menus, the strip after a delete). Type is 28, 16, 15, 13 and 12 (12 only under a tab's figure) in the weights
    500, 600 and 800. Nothing is outlined: a card, a button or a field shows by its fill alone. Corners are 24 for a card,
    16 for what stands inside one, 32 for a menu, and buttons, tabs and one-line fields are capsules. */
+
+/* What moves or fades does it by one of these numbers, never by transform or opacity itself. For as long as one of those runs,
+   the browser lifts the part out of the page onto a drawing of its own, with whatever lies over it on another, and puts it
+   all back at the end; on a tablet each new drawing is missing for a frame or more, and whole rows vanished as one opened.
+   A registered number only paints. (--press is a time here, so a pressed button's scale is --size.) PageLayersTest checks. */
+@property --size { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --show { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --slide-x { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --slide-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --cut-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+/* These keep a drawing of their own for good: the bar scrolls or not as a new list is named, the strip after a delete lies
+   over the version tag, and on a wide screen what is to buy fits in one list and scrolls in the next. Not on an iPhone, which
+   chops live text on a lasting one. */
+@supports not (-webkit-touch-callout: none) {
+    .suggest, .tabs, .toast { will-change: opacity; }
+    @media (min-width: 1120px) { #open { will-change: opacity; } }
+}
+
 /* What the phone keeps clear at its sides (the camera, held sideways). Upright that is nothing, but just after the
    phone is turned back iOS still reports it, and the cards then stayed that much too narrow. So it only counts
    sideways: use these two, never env(safe-area-inset-left) or -right directly. */
@@ -220,11 +240,12 @@ h2 .n { font-weight: 500; font-variant-numeric: tabular-nums; }
     text-decoration: none;
     display: inline-block;
     touch-action: manipulation;
-    transition: background var(--state) ease, transform var(--state) var(--arrive);
+    scale: var(--size);
+    transition: background var(--state) ease, --size var(--state) var(--arrive);
 }
-.btn:active { transform: scale(.97); transition-duration: var(--press); }
+.btn:active { --size: .97; transition-duration: var(--press); }
 .btn.primary { background: var(--gold); color: #172008; }
-.btn:disabled { opacity: .5; cursor: default; transform: none; }
+.btn:disabled { opacity: .5; cursor: default; --size: 1; }
 .btn:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 
 /* ── a problem: the one block tinted in the warning colour ── */
@@ -238,7 +259,7 @@ h2 .n { font-weight: 500; font-variant-numeric: tabular-nums; }
     line-height: 1.4;
 }
 /* It fades in where it appears (a fade is fine with reduced motion too); the list keeps its place under it. */
-.notice:not([hidden]) { display: flex; align-items: center; gap: 12px; animation: cart-fade var(--state) ease-out; }
+.notice:not([hidden]) { display: flex; align-items: center; gap: 12px; opacity: var(--show); animation: cart-fade var(--state) ease-out; }
 .notice::before { content: '!'; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ember-ink); color: var(--card); font-weight: 800; line-height: 22px; text-align: center; }
 /* Signed out: the message carries its own way back in. */
 .notice:has(.signin) { padding: 6px 6px 6px 16px; }
@@ -259,6 +280,8 @@ h2 .n { font-weight: 500; font-variant-numeric: tabular-nums; }
     border-radius: var(--r-pill);
     background: var(--raised);
     box-shadow: var(--raised-shadow);
+    opacity: var(--show);
+    translate: 0 var(--slide-y);
     animation: toast-in var(--move) var(--arrive);
 }
 .toast[hidden] { display: none; }
@@ -266,7 +289,7 @@ h2 .n { font-weight: 500; font-variant-numeric: tabular-nums; }
 body > .dock ~ .toast { bottom: calc(138px + var(--foot)); }
 .toast .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 .toast .undo { flex: none; min-height: 44px; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-in { from { --show: 0; --slide-y: 12px; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .keys .toast { display: none; }
 
@@ -301,8 +324,9 @@ body > .dock ~ .toast { bottom: calc(138px + var(--foot)); }
     border-radius: 50%;
     background: var(--ember);
     color: #fff;
-    scale: var(--grow, 0);
-    transition: scale var(--press) ease;
+    --size: var(--grow, 0);
+    scale: var(--size);
+    transition: --size var(--press) ease;
 }
 /* Swiped far enough to delete on letting go: the button jumps up to the card's edge. */
 .swipe-del.full { justify-content: flex-start; }
@@ -398,17 +422,17 @@ body > .dock .tabs { margin: 10px 0 0 calc(var(--tag) - 16px); max-width: calc(1
 body > .dock { padding-top: 14px; padding-bottom: var(--foot); }
 /* On All there is nothing to add to: the field fades and sinks a little in place, the list shows further down, and
    the lists themselves never move. Taps on the empty part go through to the page. */
-body > .dock .addbox { transition: opacity var(--state) ease-out, translate var(--move) var(--arrive), visibility 0s; }
+body > .dock .addbox { opacity: var(--show); translate: 0 var(--slide-y); transition: --show var(--state) ease-out, --slide-y var(--move) var(--arrive), visibility 0s; }
 body > .dock:is(.bare, .naming) .addbox {
-    opacity: 0;
-    translate: 0 10px;
+    --show: 0;
+    --slide-y: 10px;
     visibility: hidden;
-    transition: opacity var(--state) var(--leave), translate var(--state) var(--leave), visibility 0s var(--state);
+    transition: --show var(--state) var(--leave), --slide-y var(--state) var(--leave), visibility 0s var(--state);
 }
 body > .dock:is(.bare, .naming) { pointer-events: none; }
 body > .dock:is(.bare, .naming) .tabs { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
-    body > .dock .addbox, body > .dock:is(.bare, .naming) .addbox { translate: none; }
+    body > .dock .addbox, body > .dock:is(.bare, .naming) .addbox { --slide-y: 0px; }
 }
 @media not all and (hover: hover) and (pointer: fine) {
     #pages { padding-bottom: calc(184px + var(--foot)); }
@@ -444,16 +468,17 @@ body > .dock:is(.bare, .naming) .tabs { pointer-events: auto; }
 #open .row, #bought .row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #open .row input { -webkit-user-select: text; user-select: text; }
 /* While one is carried, the others slide aside to make room… */
-#open.sorting .card { transition: transform var(--move) var(--arrive), background var(--state) ease; }
+#open.sorting .card { transition: --slide-y var(--move) var(--arrive), background var(--state) ease; }
 /* …and the carried one rises a little off the page and follows the finger without lag. */
 #open.sorting .list > .card.lifted {
     z-index: 2;
-    scale: 1.02;
+    --size: 1.02;
+    scale: var(--size);
     border-radius: var(--r-card);
     background: var(--raised);
     box-shadow: var(--raised-shadow);
     cursor: grabbing;
-    transition: scale var(--state) var(--arrive), box-shadow var(--state) ease, background var(--state) ease;
+    transition: --size var(--state) var(--arrive), box-shadow var(--state) ease, background var(--state) ease;
 }
 #open.sorting .card.lifted::after { opacity: 0; }
 .card.settling { z-index: 2; }
@@ -462,16 +487,17 @@ body > .dock:is(.bare, .naming) .tabs { pointer-events: auto; }
 .parting.over { z-index: 1; }
 /* List tabs are put in order the same way, sideways. */
 #tabs .tab[data-list] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#tabs.sorting .tab { transition: transform var(--move) var(--arrive); }
+#tabs.sorting .tab { transition: --slide-x var(--move) var(--arrive), --slide-y var(--move) var(--arrive); }
 #tabs.sorting .tab.on { background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--raised)); }
 #tabs.sorting .mark-on { opacity: 0; }
 #tabs.sorting .tab.lifted {
     z-index: 2;
-    scale: 1.04;
+    --size: 1.04;
+    scale: var(--size);
     background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--raised));
     box-shadow: var(--raised-shadow);
     cursor: grabbing;
-    transition: scale var(--state) var(--arrive), box-shadow var(--state) ease;
+    transition: --size var(--state) var(--arrive), box-shadow var(--state) ease;
 }
 .grow { flex: 1; min-width: 0; cursor: pointer; }
 .title { font-weight: 600; font-size: 16px; letter-spacing: -.01em; line-height: 24px; overflow-wrap: anywhere; }
@@ -580,7 +606,8 @@ a { color: var(--gold-ink); }
     border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--c-ink, var(--gold-ink)) 22%, transparent);
     pointer-events: none;
-    transition: translate var(--move) var(--spring), width var(--move) var(--spring), border-radius var(--state) ease, background var(--state) ease;
+    translate: var(--slide-x) var(--slide-y);
+    transition: --slide-x var(--move) var(--spring), --slide-y var(--move) var(--spring), width var(--move) var(--spring), border-radius var(--state) ease, background var(--state) ease;
 }
 .mark-on.held { transition: none; }
 .tab:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -2px; }
@@ -592,21 +619,21 @@ a { color: var(--gold-ink); }
 .namebar { position: absolute; top: 6px; left: 6px; width: calc(100% - 12px); height: 46px; display: flex; gap: 6px; border-radius: inherit; z-index: 1; }
 .namebar.leaving { pointer-events: none; }
 /* The ring of a field in use, drawn round the whole bar. */
-.namebar::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; border: 2px solid var(--gold-ink); opacity: 0; pointer-events: none; transition: opacity var(--state) ease; }
-.namebar:has(input:focus)::after { opacity: 1; }
+.namebar::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; border: 2px solid var(--gold-ink); --show: 0; opacity: var(--show); pointer-events: none; transition: --show var(--state) ease; }
+.namebar:has(input:focus)::after { --show: 1; }
 .namebar input { flex: 1; min-width: 0; margin: 0; padding: 0 4px 0 14px; border: 0; background: none; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; outline: none; }
 .namebar input::placeholder { color: var(--soft); opacity: 1; font-weight: 500; }
 .namebar .said { position: absolute; top: 11px; font-size: 16px; font-weight: 600; line-height: 24px; white-space: nowrap; }
 .namebar button { position: relative; flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation; }
 .namebar svg { width: 20px; height: 20px; }
 .namebar button:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: -2px; }
-.namebar .no { background: var(--tint); color: var(--text); rotate: 45deg; transition: background var(--state) ease; z-index: 1; }
+.namebar .no { background: var(--tint); color: var(--text); --turn: 45deg; rotate: var(--turn); transition: background var(--state) ease; z-index: 1; }
 /* Nothing to add yet: ✓ waits, small and quiet; the first letter wakes it. */
-.namebar .ok { background: var(--gold); color: #172008; transition: scale var(--move) var(--spring), background var(--state) ease, color var(--state) ease, opacity var(--state) ease; }
-.namebar input:placeholder-shown ~ .ok { background: var(--tint); color: var(--soft); scale: .86; }
+.namebar .ok { background: var(--gold); color: #172008; scale: var(--size); opacity: var(--show); transition: --size var(--move) var(--spring), background var(--state) ease, color var(--state) ease, --show var(--state) ease; }
+.namebar input:placeholder-shown ~ .ok { background: var(--tint); color: var(--soft); --size: .86; }
 .namebar .no:active { background: var(--tint-press); transition-duration: var(--press); }
-.namebar .ok:active { scale: .9; transition-duration: var(--press); }
-.namebar.busy .ok { opacity: .55; transition-delay: 300ms; }
+.namebar .ok:active { --size: .9; transition-duration: var(--press); }
+.namebar.busy .ok { --show: .55; transition-delay: 300ms; }
 @media (min-width: 720px) { .tabs.naming { width: max(var(--was, 0px), 360px); } }
 
 /* With a mouse the add field sits in the top bar (moved there by the page): the lists first, under the name, and the
@@ -639,12 +666,13 @@ a { color: var(--gold-ink); }
     background: var(--raised);
     border-radius: var(--r-menu);
     box-shadow: var(--raised-shadow);
-    transform-origin: 50% 100%;
-    transition: opacity var(--state) var(--arrive), translate var(--state) var(--arrive), display var(--state) allow-discrete;
+    opacity: var(--show);
+    translate: 0 var(--slide-y);
+    transition: --show var(--state) var(--arrive), --slide-y var(--state) var(--arrive), display var(--state) allow-discrete;
 }
 /* It rises out of the field and sinks back into it. */
-.suggest[hidden] { display: none; opacity: 0; translate: 0 8px; pointer-events: none; }
-@starting-style { .suggest:not([hidden]) { opacity: 0; translate: 0 8px; } }
+.suggest[hidden] { display: none; --show: 0; --slide-y: 8px; pointer-events: none; }
+@starting-style { .suggest:not([hidden]) { --show: 0; --slide-y: 8px; } }
 .suggest .hint { order: 1; font-size: 13px; font-weight: 600; color: var(--soft); padding: 8px 14px 4px; }
 .pick {
     display: flex;
@@ -692,11 +720,12 @@ a { color: var(--gold-ink); }
     color: var(--text);
     cursor: pointer;
     touch-action: manipulation;
-    transition: background var(--state) ease, transform var(--state) var(--arrive);
+    scale: var(--size);
+    transition: background var(--state) ease, --size var(--state) var(--arrive);
 }
 .again svg { flex: none; color: var(--c-ink, var(--c)); }
 .again span { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.again:active { background: var(--card-hi); transform: scale(.97); transition-duration: var(--press); }
+.again:active { background: var(--card-hi); --size: .97; transition-duration: var(--press); }
 .again:focus-visible { outline: 2px solid var(--c-ink, var(--c)); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
     .again:hover { background: var(--card-hi); }
@@ -877,7 +906,7 @@ a { color: var(--gold-ink); }
 .tab:active { color: var(--text); transition-duration: var(--press); }
 .pick:active { background: rgba(var(--lift), .09); }
 
-/* ── Turning to another list: only pictures move (see turnTo); the bars, the tabs and the version tag stay still ── */
+/* ── Turning to another list on an iPhone: only pictures move (see turnTo); the bars, the tabs and the version tag stay still ── */
 :root { view-transition-name: none; }
 :root::view-transition { pointer-events: none; }
 #pages { view-transition-name: tx-page; }
@@ -893,11 +922,11 @@ a { color: var(--gold-ink); }
 @keyframes cart-tx-in { from { opacity: 0; transform: translateX(var(--dx)); } }
 
 /* A photo opens and closes with a short fade; the strip after a delete fades away too. */
-.viewer { animation: cart-fade var(--state) ease-out; }
-.viewer img { animation: cart-zoom var(--move) var(--arrive); }
+.viewer { opacity: var(--show); animation: cart-fade var(--state) ease-out; }
+.viewer img { opacity: var(--show); scale: var(--size); animation: cart-zoom var(--move) var(--arrive); }
 .viewer.closing, .toast.closing { animation: cart-fade var(--state) ease-out reverse forwards; }
-@keyframes cart-fade { from { opacity: 0; } }
-@keyframes cart-zoom { from { transform: scale(.94); } }
+@keyframes cart-fade { from { --show: 0; } }
+@keyframes cart-zoom { from { --size: .94; } }
 /* Added again while already on the list: the card that is there lights up twice. */
 .card.again { animation: cart-again 360ms ease-in-out 2; }
 @keyframes cart-again { 50% { background: color-mix(in srgb, var(--c) 34%, var(--card)); } }
@@ -905,10 +934,10 @@ a { color: var(--gold-ink); }
 @media (prefers-reduced-motion: reduce) {
     .field { animation: none; }
     .viewer, .viewer img { animation-name: cart-fade; }
-    .btn, .btn:active, .again:active { transition: none; transform: none; }
+    .btn, .btn:active, .again:active { transition: none; --size: 1; }
     .mark-on { transition: none; }
-    .suggest[hidden] { translate: none; }
-    #open.sorting .card, #open.sorting .list > .card.lifted, #tabs.sorting .tab, #tabs.sorting .tab.lifted { transition: none; scale: none; }
+    .suggest[hidden] { --slide-y: 0px; }
+    #open.sorting .card, #open.sorting .list > .card.lifted, #tabs.sorting .tab, #tabs.sorting .tab.lifted { transition: none; --size: 1; }
 }
 
 /* ── Faint shapes where the lists will appear, until the first answer, with a soft shine sweeping across ──
@@ -1034,9 +1063,9 @@ html { --z: 1; }
     html:not(.keys) > body > .dock .btn.round { width: 100%; border-radius: var(--r-pill); }
     html:not(.keys) > body > .dock .add .input { position: absolute; right: calc(100% + var(--gap)); bottom: 0; height: 46px;
         width: calc(100vw - 2 * var(--edge) - var(--rail) - 2 * var(--gap) - 8px - var(--left));
-        opacity: 0; translate: 16px 0; pointer-events: none;
-        transition: opacity var(--state) ease-out, translate var(--move) var(--arrive); }
-    html:not(.keys) > body > .dock .add .input:is(:focus, :not(:placeholder-shown)) { opacity: 1; translate: none; pointer-events: auto; }
+        --show: 0; --slide-x: 16px; opacity: var(--show); translate: var(--slide-x); pointer-events: none;
+        transition: --show var(--state) ease-out, --slide-x var(--move) var(--arrive); }
+    html:not(.keys) > body > .dock .add .input:is(:focus, :not(:placeholder-shown)) { --show: 1; --slide-x: 0px; pointer-events: auto; }
     html:not(.keys) > body > .dock .suggest { left: auto; right: calc(100% + var(--gap)); bottom: 52px; max-height: calc(100dvh - 90px);
         width: calc(100vw - 2 * var(--edge) - var(--rail) - 2 * var(--gap) - 8px - var(--left)); }
     body > .dock ~ .toast { left: auto; right: calc(var(--edge) + var(--rail) + var(--gap)); bottom: calc(8px + env(safe-area-inset-bottom));

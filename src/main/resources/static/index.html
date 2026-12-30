@@ -451,20 +451,62 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   }
   var GLIDE = spring(0.78), SWING = spring(0.55), ROLL = 560, ASIDE = 32;
 
-  function play(e, frames, ms, easing, delay, stay) {
-    return e.animate(frames, { duration: ms, easing: easing, delay: delay || 0, fill: stay ? 'both' : 'backwards' });
+  // Moves, fades or uncovers a part by the numbers registered in the style sheet (which says why), so it is painted where it
+  // is and never lifted out of the page. In a frame: x, y (px), size, turn (degrees), show (0 to 1) and cut (how much of the
+  // lower edge is hidden; round: the corners it keeps); anything else is a plain style. The styles it needs are there only
+  // while something runs. An iPhone moves it by the real thing: it never blinks there, and stays smooth beside a busy page.
+  var SMOOTH = !!window.CSS && CSS.supports('-webkit-touch-callout', 'none');
+  function play(e, frames, ms, easing, delay, stay, round) {
+    var uses = {}, corners = round ? ' round ' + round : '';
+    var steps = frames.map(function (f) {
+      var out = {};
+      function real(style, value, byNumber) { uses[style] = byNumber; if (SMOOTH) { out[style] = value; } }
+      Object.keys(f).forEach(function (k) {
+        if (k === 'x' || k === 'y') { real('translate', (f.x || 0) + 'px ' + (f.y || 0) + 'px', 'var(--slide-x) var(--slide-y)'); if (!SMOOTH) { out['--slide-' + k] = f[k] + 'px'; } }
+        else if (k === 'size') { real('scale', String(f[k]), 'var(--size)'); if (!SMOOTH) { out['--size'] = f[k]; } }
+        else if (k === 'turn') { real('rotate', f[k] + 'deg', 'var(--turn)'); if (!SMOOTH) { out['--turn'] = f[k] + 'deg'; } }
+        else if (k === 'show') { real('opacity', f[k], 'var(--show)'); if (!SMOOTH) { out['--show'] = f[k]; } }
+        else if (k === 'cut') { real('clipPath', 'inset(0 0 ' + f[k] + 'px 0' + corners + ')', 'inset(0 0 var(--cut-y) 0' + corners + ')'); if (!SMOOTH) { out['--cut-y'] = f[k] + 'px'; } }
+        else { out[k] = f[k]; }
+      });
+      return out;
+    });
+    if (!SMOOTH) { Object.keys(uses).forEach(function (k) { e.style[k] = uses[k]; }); }
+    var run = { uses: uses, move: e.animate(steps, { duration: ms, easing: easing, delay: delay || 0, fill: stay ? 'both' : 'backwards' }) };
+    (e.plays = e.plays || []).push(run);
+    run.end = function () {
+      if (e.plays.indexOf(run) < 0) { return; }
+      e.plays.splice(e.plays.indexOf(run), 1);
+      if (!SMOOTH) { Object.keys(uses).forEach(function (k) { if (!e.plays.some(function (p) { return p.uses[k]; })) { e.style[k] = ''; } }); }
+    };
+    run.move.oncancel = run.end;
+    if (!stay) { run.move.onfinish = run.end; }
+    return run.move;
+  }
+  // Ends here and now whatever plays on a part.
+  function halt(e) {
+    (e.plays || []).slice().forEach(function (p) { p.end(); p.move.cancel(); });
+  }
+  // Puts a part under a finger aside, by the same numbers; a transition of the style sheet may ease them.
+  function shove(e, x, y) {
+    e.style.setProperty('--slide-x', x + 'px');
+    e.style.setProperty('--slide-y', y + 'px');
+    e.style.translate = 'var(--slide-x) var(--slide-y)';
+  }
+  function unshove(e) {
+    ['--slide-x', '--slide-y', '--show', 'translate', 'opacity'].forEach(function (k) { e.style.removeProperty(k); });
   }
 
   // The lists step aside, those nearest the + first, or come back, the furthest first.
   function asideLists(out, but) {
     var tabs = Array.prototype.filter.call($('tabs').querySelectorAll('.tab:not(.new)'), function (t) { return t !== but; });
     tabs.forEach(function (t, i) {
-      var there = { opacity: 0, translate: still.matches ? '0 0' : -ASIDE + 'px 0', visibility: 'visible' }, here = { opacity: 1, translate: '0 0', visibility: 'visible' };
+      var there = { show: 0, x: still.matches ? 0 : -ASIDE, visibility: 'visible' }, here = { show: 1, x: 0, visibility: 'visible' };
       if (out) { play(t, [here, there], 150, 'cubic-bezier(.3, 0, .6, 1)', Math.min(5, tabs.length - 1 - i) * 12); }
       else { play(t, [there, here], 460, still.matches ? 'ease-out' : GLIDE, 40 + Math.min(5, i) * 22); }
     });
-    if (mark && out) { play(mark, [{ opacity: 1, visibility: 'visible' }, { opacity: 0, visibility: 'visible' }], 160, 'ease-out'); }
-    if (mark && !out) { play(mark, but && !still.matches ? [{ opacity: 0, scale: '.4' }, { opacity: 1, scale: '1' }] : [{ opacity: 0 }, { opacity: 1 }], 460, GLIDE, but ? 160 : 80); }
+    if (mark && out) { play(mark, [{ show: 1, visibility: 'visible' }, { show: 0, visibility: 'visible' }], 160, 'ease-out'); }
+    if (mark && !out) { play(mark, but && !still.matches ? [{ show: 0, size: .4 }, { show: 1, size: 1 }] : [{ show: 0 }, { show: 1 }], 460, GLIDE, but ? 160 : 80); }
   }
 
   // How far the + travels to become the ✗, and how many quarter turns a wheel of that size makes on the way.
@@ -472,7 +514,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var box = $('tabs'), top = plus.querySelector('.top');
     var x = plus.offsetLeft + top.offsetLeft + top.offsetWidth / 2 - (form.offsetLeft + no.offsetLeft + no.offsetWidth / 2);
     var y = plus.offsetTop + top.offsetTop + top.offsetHeight / 2 - (form.offsetTop + no.offsetTop + no.offsetHeight / 2);
-    return { at: x + 'px ' + y + 'px', turn: -90 * Math.min(2, Math.round(Math.abs(x) / 36)) + 'deg' };
+    return { x: x, y: y, turn: -90 * Math.min(2, Math.round(Math.abs(x) / 36)) };
   }
 
   function startNaming() {
@@ -508,7 +550,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
         if (!ok) {
           // Refused: the name stays in the field, so it can be changed and sent again.
           me.refused = true;
-          if (!still.matches) { box.animate({ translate: ['0', '-8px', '7px', '-5px', '3px', '-1px', '0'] }, { duration: 420, easing: 'ease-out' }); }
+          if (!still.matches) { play(box, [0, -8, 7, -5, 3, -1, 0].map(function (x) { return { x: x }; }), 420, 'ease-out'); }
           return;
         }
         var made = lists.filter(function (l) { return l.name.toLowerCase() === name.toLowerCase(); })[0];
@@ -541,17 +583,17 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     dockLook();
     input.focus({ preventScroll: true });   // inside the tap, so a phone opens its keyboard
 
-    if (still.matches || rail.matches) { play(form, [{ opacity: 0 }, { opacity: 1 }], STATE, 'ease-out'); if (!rail.matches) { asideLists(true); } return; }
+    if (still.matches || rail.matches) { play(form, [{ show: 0 }, { show: 1 }], STATE, 'ease-out'); if (!rail.matches) { asideLists(true); } return; }
     var now = box.offsetWidth, roll = rollOf(form, me.no, plus);
     form.style.width = form.offsetWidth + 'px';
     setTimeout(function () { form.style.width = ''; }, ROLL);
     if (now !== was.w) { play(box, [{ width: was.w + 'px' }, { width: now + 'px' }], ROLL, GLIDE); }
     asideLists(true);
-    play(me.no, [{ translate: roll.at }, { translate: '0 0' }], ROLL, GLIDE);
-    play(me.no, [{ rotate: roll.turn, scale: '.7' }, { rotate: '45deg', scale: '1' }], ROLL + 140, SWING);
+    play(me.no, [{ x: roll.x, y: roll.y }, { x: 0, y: 0 }], ROLL, GLIDE);
+    play(me.no, [{ turn: roll.turn, size: .7 }, { turn: 45, size: 1 }], ROLL + 140, SWING);
     play(me.no, [{ backgroundColor: 'transparent' }, {}], STATE, 'ease-out', 60);
-    play(me.ok, [{ translate: '52px 0', scale: '.2', opacity: 0 }, { opacity: 1, offset: 0.2 }, {}], ROLL + 60, SWING, 120);
-    play(input, [{ opacity: 0, translate: '28px 0' }, {}], 420, GLIDE, 150);
+    play(me.ok, [{ x: 52, size: .2, show: 0 }, { show: 1, offset: 0.2 }, {}], ROLL + 60, SWING, 120);
+    play(input, [{ show: 0, x: 28 }, {}], 420, GLIDE, 150);
   }
 
   // Back to the lists. made: the list just added, which the ✓ and the name settle into.
@@ -578,7 +620,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (!naming && !document.documentElement.classList.contains('keys')) { box.classList.remove('unnaming'); }
     }, over);
     if (still.matches || rail.matches) {
-      play(form, [{ opacity: 1 }, { opacity: 0 }], STATE, 'ease-out', 0, true);
+      play(form, [{ show: 1 }, { show: 0 }], STATE, 'ease-out', 0, true);
       if (!rail.matches) { asideLists(false); }
       return;
     }
@@ -586,15 +628,15 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     if (nowW !== wasW) { play(box, [{ width: wasW + 'px' }, { width: nowW + 'px' }], ROLL, GLIDE); }
     asideLists(false, tabNew);
     // The ✗ rolls back and is the + again; the real one takes over once it lies still.
-    var held = [{ opacity: 0 }, { opacity: 0 }], late = { duration: ROLL };
-    plus.querySelector('.top').animate(held, late);
-    play(plus.lastChild, [{ opacity: 0 }, { opacity: 1 }], 260, 'ease-out', 160);
-    play(me.no, [{ translate: '0 0' }, { translate: roll.at }], ROLL, GLIDE, 0, true);
-    play(me.no, [{ rotate: '45deg', scale: '1' }, { rotate: roll.turn, scale: '.7' }], ROLL, GLIDE, 0, true);
+    var held = [{ show: 0 }, { show: 0 }];
+    play(plus.querySelector('.top'), held, ROLL, 'linear');
+    play(plus.lastChild, [{ show: 0 }, { show: 1 }], 260, 'ease-out', 160);
+    play(me.no, [{ x: 0, y: 0 }, { x: roll.x, y: roll.y }], ROLL, GLIDE, 0, true);
+    play(me.no, [{ turn: 45, size: 1 }, { turn: roll.turn, size: .7 }], ROLL, GLIDE, 0, true);
     play(me.no, [{}, { backgroundColor: 'transparent', color: getComputedStyle(plus).color }], STATE, 'ease-out', 0, true);
     if (!tabNew) {
-      play(me.ok, [{}, { translate: '52px 0', scale: '.2', opacity: 0 }], 200, 'cubic-bezier(.4, 0, .8, .6)', 0, true);
-      play(me.input, [{}, { opacity: 0, translate: '28px 0' }], 180, 'cubic-bezier(.4, 0, .8, .6)', 0, true);
+      play(me.ok, [{}, { x: 52, size: .2, show: 0 }], 200, 'cubic-bezier(.4, 0, .8, .6)', 0, true);
+      play(me.input, [{}, { show: 0, x: 28 }], 180, 'cubic-bezier(.4, 0, .8, .6)', 0, true);
       return;
     }
     // The ✓ shrinks to the new list's dot, taking its colour on the way, and the name to the words under it.
@@ -603,18 +645,18 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     form.appendChild(said);
     said.style.left = pad + 'px';
     me.input.style.visibility = 'hidden';
-    pip.animate(held, late);
-    name.animate(held, late);
-    play(ok.firstChild, [{}, { opacity: 0 }], 140, 'ease-out', 0, true);
+    play(pip, held, ROLL, 'linear');
+    play(name, held, ROLL, 'linear');
+    play(ok.firstChild, [{}, { show: 0 }], 140, 'ease-out', 0, true);
     play(ok, [{}, {
-      translate: (tabNew.offsetLeft + pip.offsetLeft + pip.offsetWidth / 2 - left - ok.offsetLeft - ok.offsetWidth / 2) + 'px ' +
-        (tabNew.offsetTop + pip.offsetTop + pip.offsetHeight / 2 - top - ok.offsetTop - ok.offsetHeight / 2) + 'px',
-      scale: String(10 / ok.offsetWidth), backgroundColor: getComputedStyle(pip.firstChild).backgroundColor
+      x: tabNew.offsetLeft + pip.offsetLeft + pip.offsetWidth / 2 - left - ok.offsetLeft - ok.offsetWidth / 2,
+      y: tabNew.offsetTop + pip.offsetTop + pip.offsetHeight / 2 - top - ok.offsetTop - ok.offsetHeight / 2,
+      size: 10 / ok.offsetWidth, backgroundColor: getComputedStyle(pip.firstChild).backgroundColor
     }], ROLL, GLIDE, 0, true);
-    play(said, [{ translate: '0 0', scale: '1' }, {
-      translate: (tabNew.offsetLeft + name.offsetLeft + name.offsetWidth / 2 - left - pad - said.offsetWidth / 2) + 'px ' +
-        (tabNew.offsetTop + name.offsetTop + name.offsetHeight / 2 - top - said.offsetTop - said.offsetHeight / 2) + 'px',
-      scale: String(12 / 16)
+    play(said, [{ x: 0, y: 0, size: 1 }, {
+      x: tabNew.offsetLeft + name.offsetLeft + name.offsetWidth / 2 - left - pad - said.offsetWidth / 2,
+      y: tabNew.offsetTop + name.offsetTop + name.offsetHeight / 2 - top - said.offsetTop - said.offsetHeight / 2,
+      size: 12 / 16
     }], ROLL, GLIDE, 0, true);
   }
 
@@ -634,7 +676,8 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     }
     var l = current();
     mark.className = 'mark-on' + (l ? ' c-' + l.colour : '') + (towards || fresh ? ' held' : '');
-    mark.style.translate = rail.matches ? '0 ' + y + 'px' : x + 'px 0';
+    mark.style.setProperty('--slide-x', rail.matches ? '0px' : x + 'px');
+    mark.style.setProperty('--slide-y', rail.matches ? y + 'px' : '0px');
     mark.style.width = rail.matches ? '' : w + 'px';
     markAt = { x: x, w: w };
     fitMark();
@@ -1237,7 +1280,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   // it stood, and an opened row folds shut over its new, closed self while the rows below close up behind it. The old
   // drawing of it does that, on a layer of its own that no tap can reach.
   function part(was, foldTo) {
-    if (!was.box || !was.box.isConnected || was.node.style.opacity === '0' || was.top > window.innerHeight || was.top + was.h < 0) { return; }
+    if (!was.box || !was.box.isConnected || was.node.style.getPropertyValue('--show') === '0' || was.top > window.innerHeight || was.top + was.h < 0) { return; }
     var layer = el('div', 'parting' + (foldTo ? ' over' : '')), at = was.box.getBoundingClientRect(), n = was.node;
     delete n.dataset.key;
     if (n.classList.contains('card')) {
@@ -1250,15 +1293,16 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     layer.appendChild(n);
     was.box.insertBefore(layer, was.box.firstChild);
     var frames = foldTo
-      ? [{ transform: 'none', clipPath: 'inset(0 0 0 0)', opacity: 1 }, { opacity: 1, offset: .9 },
-        { transform: 'translateY(' + (foldTo.top - was.top) + 'px)', clipPath: 'inset(0 0 ' + (was.h - foldTo.height) + 'px 0)', opacity: 0 }]
-      : [{ opacity: 1 }, { opacity: 0 }];
+      ? [{ y: 0, cut: 0, show: 1 }, { show: 1, offset: .9 }, { y: foldTo.top - was.top, cut: was.h - foldTo.height, show: 0 }]
+      : [{ show: 1 }, { show: 0 }];
     var gone = function () { layer.remove(); };
-    layer.animate(frames, { duration: foldTo ? MOVE : STATE, easing: foldTo ? ARRIVE : 'ease-out', fill: 'forwards' }).finished.then(gone, gone);
+    play(layer, frames, foldTo ? MOVE : STATE, foldTo ? ARRIVE : 'ease-out', 0, true).finished.then(gone, gone);
   }
 
   // The style sheet's own timings, for what moves by script.
   var MOVE = 300, STATE = 180, ARRIVE = 'cubic-bezier(.2, .8, .2, 1)';
+
+  function fadeIn(c) { play(c, [{ show: 0 }, { show: +getComputedStyle(c).opacity }], STATE, 'ease-out'); }
 
   function glide(before) {
     var dropped = settling;
@@ -1271,14 +1315,14 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       var c = k[1], was = before[k[0]] || (c.dataset.id && before['#' + c.dataset.id]), r = c.getBoundingClientRect();
       if (before[k[0]]) { seen[k[0]] = true; }
       if (!was) {
-        if (!first && !c.closest('.ghost')) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: STATE, easing: 'ease-out' }); }
+        if (!first && !c.closest('.ghost')) { fadeIn(c); }
         return;
       }
       // Reduced motion: nothing slides, but an item that went to Bought or back, or a card that opened, fades in
       // where it now is, so the change is still seen rather than cut.
       if (still.matches) {
         var changed = !before[k[0]] || (c.classList.contains('card') && Math.abs(r.height - was.h) > 1);
-        if (changed) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: STATE, easing: 'ease-out' }); }
+        if (changed) { fadeIn(c); }
         return;
       }
       var by = was.top - r.top;
@@ -1291,21 +1335,21 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (before[k[0]] && was.node.classList.contains('open') && r.height < was.h - 1) { part(was, r); }
       if (Math.abs(by) < 1 && !bx && !isDropped && !grew) { return; }
       // Far jumps (into a long Bought list) would streak across the screen; those only fade in.
-      if (Math.abs(by) > window.innerHeight) { c.animate([{ opacity: 0 }, { opacity: getComputedStyle(c).opacity }], { duration: STATE, easing: 'ease-out' }); return; }
-      var from = { transform: bx ? 'translate(' + bx + 'px, ' + by + 'px)' : 'translateY(' + by + 'px)' };
-      var to = { transform: 'none' };
+      if (Math.abs(by) > window.innerHeight) { fadeIn(c); return; }
+      var from = { x: bx, y: by }, to = { x: 0, y: 0 }, round = '';
       if (grew) {
-        var round = getComputedStyle(c).borderRadius;
-        from.clipPath = 'inset(0 0 ' + grew + 'px 0 round ' + round + ')';
-        to.clipPath = 'inset(0 0 0 0 round ' + round + ')';
+        round = getComputedStyle(c).borderRadius;
+        from.cut = grew;
+        to.cut = 0;
       }
       if (isDropped) {
-        from.transform += ' scale(1.02)';
+        from.size = 1.02;
+        to.size = 1;
         from.boxShadow = dropped.shadow;
         to.boxShadow = '0 0 0 transparent';
         c.classList.add('settling');
       }
-      c.animate([from, to], { duration: MOVE, easing: ease })
+      play(c, [from, to], MOVE, ease, 0, false, round)
         .finished.then(function () { c.classList.remove('settling'); }, function () { c.classList.remove('settling'); });
     });
     if (first || still.matches) { return; }
@@ -1381,10 +1425,11 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
   function scrolled(d) { return d.across ? d.box.scrollLeft : d.scroller.scrollTop; }
 
   function carry(clientY) {
-    var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1], axis = d.across ? 'translateX(' : 'translateY(';
+    var d = drag, me = d.rects[d.from], last = d.rects[d.rects.length - 1];
+    function aside(x, by) { shove(x, d.across ? by : 0, d.across ? 0 : by); }
     var dy = clientY + scrolled(d) - d.startY;
     dy = Math.max(d.rects[0].top - me.top, Math.min(last.top + last.height - me.top - me.height, dy));
-    d.card.style.transform = axis + dy + 'px)';
+    aside(d.card, dy);
     // A neighbour makes room once the carried card's edge passes its middle, so even the end of
     // the list can be reached when the cards differ in height.
     var topEdge = me.top + dy, bottomEdge = topEdge + me.height, room = me.height + d.gap, to = d.from;
@@ -1393,7 +1438,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       if (i < d.from && topEdge < theirs) { shift = room; to--; }
       if (i > d.from && bottomEdge > theirs) { shift = -room; to++; }
       if (i === d.from) { return; }
-      x.style.transform = shift ? axis + shift + 'px)' : '';
+      aside(x, shift);
       // The card's round corners stay with whichever rows stand first and last for now.
       var slot = i + (shift > 0 ? 1 : shift < 0 ? -1 : 0);
       x.classList.toggle('first', slot === 0);
@@ -1510,6 +1555,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       // Mostly up or down: an ordinary scroll, left alone.
       if (Math.abs(dx) < Math.abs(dy) * 1.2) { pager = null; return; }
       pager.on = true;
+      halt($('pages'));   // still springing back from the last one
       pager.x = p.x;   // counted from here, so the page doesn't jump by the first few pixels
       dx = 0;
     }
@@ -1523,8 +1569,9 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     if (!order[order.indexOf(String(tab)) + (dx < 0 ? 1 : -1)]) { dx *= 0.25; }
     pager.dx = dx;
     var box = $('pages');
-    box.style.transform = 'translateX(' + dx + 'px)';
-    box.style.opacity = String(1 - Math.min(0.5, Math.abs(dx) / window.innerWidth * 0.6));
+    shove(box, dx, 0);
+    box.style.opacity = 'var(--show)';
+    box.style.setProperty('--show', 1 - Math.min(0.5, Math.abs(dx) / window.innerWidth * 0.6));
     // The highlight goes along to the tab the finger is turning to.
     var next = order[order.indexOf(String(tab)) + (dx < 0 ? 1 : -1)];
     var goal = next && (next === 'all' ? $('tabs').querySelector('.tab') : $('tabs').querySelector('.tab[data-list="' + next + '"]'));
@@ -1539,25 +1586,25 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
     var flicked = Math.abs(pg.speed) > 0.4 && (pg.speed < 0) === (dir === 1);
     if (next && (Math.abs(pg.dx) > window.innerWidth * 0.2 || flicked)) { turnTo(next, dir); return; }
     placeMark();
-    var box = $('pages'), from = { transform: box.style.transform, opacity: box.style.opacity };
-    box.style.transform = '';
-    box.style.opacity = '';
-    if (!still.matches) { box.animate([from, { transform: 'none', opacity: 1 }], { duration: MOVE, easing: ARRIVE }); }
+    var box = $('pages'), from = { x: parseFloat(box.style.getPropertyValue('--slide-x')) || 0, show: +box.style.getPropertyValue('--show') };
+    unshove(box);
+    if (!still.matches) { play(box, [from, { x: 0, show: 1 }], MOVE, ARRIVE); }
   }
 
   // Turning to another list: the old page's picture slides 24px towards
   // where the finger went (dir 1: to the left, for the next list) and fades, while the new list's
   // picture slides in 24px from the other side. Only pictures move (a view transition); the top bar,
   // the tabs and the version tag stay still. After a swipe the old picture starts where the finger
-  // left it. Reduced motion: a fade only.
+  // left it. Reduced motion: a fade only. Only an iPhone does it that way. Elsewhere the browser draws the page, the bars and
+  // the tag anew as such a transition starts and ends, and they blinked: there the new list is shown at once and slides in,
+  // painted, and faintly there from its first frame.
   var turnRules = null;
   var turn = null;   // the switch running now: the list it goes to, and its transition
   function turnTo(id, dir) {
     var box = $('pages'), cs = getComputedStyle(box);
-    var fromX = cs.transform && cs.transform !== 'none' ? new DOMMatrix(cs.transform).m41 : 0, fromO = +cs.opacity;
-    box.getAnimations().forEach(function (a) { a.cancel(); });
-    box.style.transform = '';
-    box.style.opacity = '';
+    var fromX = parseFloat(cs.translate) || 0, fromO = +cs.opacity, dx = still.matches ? 0 : 24;
+    halt(box);
+    unshove(box);
     // Another switch still running: that one ends here and now, and this list shows at once with a short fade. A second
     // transition on top of the first would leave the last tap waiting, or lost.
     var before = turn, mine = { to: String(id), run: null };
@@ -1572,14 +1619,14 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       document.querySelector('#pages .side').scrollTop = 0;
     }
     turn = mine;
-    if (before || !document.startViewTransition) {
+    if (before || !SMOOTH || !document.startViewTransition) {
       if (before) { before.run.skipTransition(); }
       show();
       turn = null;
-      if (before) { box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: STATE, easing: 'ease-out' }); }
+      if (before) { play(box, [{ show: 0 }, { show: 1 }], STATE, 'ease-out'); }
+      else { play(box, [{ x: dir * dx, show: .4 }, { x: 0, show: 1 }], MOVE, ARRIVE); }
       return;
     }
-    var dx = still.matches ? 0 : 24;
     if (!turnRules) { turnRules = document.head.appendChild(document.createElement('style')); }
     turnRules.textContent =
       '::view-transition-old(tx-page){--fx:' + (still.matches ? 0 : fromX) + 'px;--fo:' + fromO + ';--to:' + (still.matches ? 0 : fromX - dir * dx) + 'px;' +
@@ -1658,7 +1705,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
   function slide() {
     var off = Math.min(0, swipe.x - swipe.startX), full = -off > swipe.width * 0.55;
-    swipe.card.style.transform = 'translateX(' + off + 'px)';
+    shove(swipe.card, off, 0);
     swipe.bin.style.width = Math.max(0, -off - 12) + 'px';
     swipe.bin.style.setProperty('--grow', Math.min(1, -off / REVEAL).toFixed(3));
     swipe.bin.classList.toggle('full', full);
@@ -1675,25 +1722,25 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
 
   // Slides a card to rest open (-REVEAL) or shut (0), taking its button along.
   function settle(c, bin, to) {
-    c.style.transition = 'transform var(--move) var(--arrive)';
-    c.style.transform = to ? 'translateX(' + to + 'px)' : '';
+    c.style.transition = '--slide-x var(--move) var(--arrive)';
+    shove(c, to, 0);
     bin.style.transition = 'width var(--move) var(--arrive)';
     bin.style.width = Math.max(0, -to - 12) + 'px';
     bin.style.setProperty('--grow', to ? 1 : 0);
     bin.classList.remove('full');
     if (!to) {
-      setTimeout(function () { c.classList.remove('swiping'); c.style.transition = ''; bin.remove(); }, MOVE + 10);
+      setTimeout(function () { c.classList.remove('swiping'); c.style.transition = ''; unshove(c); bin.remove(); }, MOVE + 10);
     }
   }
 
   function remove(c, bin) {
     var id = +c.dataset.id;
     swiped = null;
-    c.style.transition = 'transform var(--state) var(--leave), opacity var(--state) var(--leave)';
-    c.style.transform = 'translateX(-110%)';
-    c.style.opacity = '0';
-    bin.style.transition = 'opacity var(--state) var(--leave)';
-    bin.style.opacity = '0';
+    [c, bin].forEach(function (x) { x.style.opacity = 'var(--show)'; x.style.transition = '--slide-x var(--state) var(--leave), --show var(--state) var(--leave)'; });
+    void c.offsetWidth;   // both start from what is there now
+    shove(c, -1.1 * c.offsetWidth, 0);
+    c.style.setProperty('--show', '0');
+    bin.style.setProperty('--show', '0');
     setTimeout(function () { deleteLater(id); }, STATE);
   }
 
@@ -1932,7 +1979,7 @@ document.write('<script src="' + osmosisRoot + '/osmosis-start.js?2"><\/script>'
       var bar = $('tabs'), rides = keys !== was && !rail.matches && !still.matches && bar.matches('body > .dock .naming, body > .dock .unnaming');
       var stood = rides && bar.getBoundingClientRect().top;
       root.classList.toggle('keys', keys);
-      if (rides) { play($('dock'), [{ translate: '0 ' + (stood - bar.getBoundingClientRect().top) + 'px' }, { translate: '0 0' }], 420, GLIDE); }
+      if (rides) { play($('dock'), [{ y: stood - bar.getBoundingClientRect().top }, { y: 0 }], 420, GLIDE); }
       if (was && !keys && !bar.querySelector('.namebar')) { bar.classList.remove('unnaming'); }
       // A field being edited in the list has to stay in sight in the shorter space.
       if (keys && !was && field.closest('#pages')) { field.scrollIntoView({ block: 'center' }); }
